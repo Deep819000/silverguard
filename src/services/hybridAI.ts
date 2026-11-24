@@ -1,5 +1,5 @@
 import { getAI, getGenerativeModel } from 'firebase/ai';
-import { app } from './firebase';
+import { app } from './firebase.ts';
 import type { 
   DistressAnalysisResult, 
   DistressSeverity, 
@@ -7,7 +7,7 @@ import type {
   ParamedicDispatchReport, 
   ScamAnalysisResult, 
   SeniorProfile 
-} from '../types';
+} from '../types/index.ts';
 
 // Check if Chrome Built-in On-Device Prompt API is available
 export async function checkOnDeviceNanoAvailability(): Promise<{ available: boolean; provider: string }> {
@@ -41,8 +41,13 @@ export async function analyzeDistressOnDevice(
   const lower = spokenText.toLowerCase();
 
   // Keyword triage detection
-  const criticalKeywords = ['fell', 'fall', 'floor', "can't get up", "cannot get up", 'bleeding', 'blood', 'chest pain', 'heart', 'head hurt', 'stroke', 'dizzy', 'fainted', 'slipped'];
-  const elevatedKeywords = ['help', 'hurts', 'pain', 'slipped', 'trouble', 'weak', 'scared', 'breath', 'air', 'groan'];
+  const criticalKeywords = [
+    'fell', 'fall', 'floor', "can't get up", "cannot get up", "can't move", "cannot move", 
+    'bleeding', 'blood', 'chest pain', 'chest feels', 'heart', 'head hurt', 'head bump',
+    'stroke', 'dizzy', 'fainted', 'slipped', 'tripped', 'broken', 'fracture',
+    'numbness', 'numb', 'slurred', 'droop', 'paralyzed', 'paralysis'
+  ];
+  const elevatedKeywords = ['help', 'hurts', 'pain', 'trouble', 'weak', 'weakness', 'scared', 'breath', 'air', 'groan', 'unsteady'];
   const falseAlarmKeywords = ['okay', 'fine', 'sorry', 'nevermind', 'mistake', 'cancel', 'just dropped', 'false alarm', 'up now'];
 
   const detectedKeywords: string[] = [];
@@ -59,14 +64,14 @@ export async function analyzeDistressOnDevice(
     severity = 'CRITICAL';
     if (lower.includes('chest') || lower.includes('heart')) {
       incidentType = 'CHEST_PAIN';
+    } else if (lower.includes('stroke') || lower.includes('slurred') || lower.includes('numb') || lower.includes('droop') || lower.includes('paraly')) {
+      incidentType = 'STROKE_SYMPTOMS';
     } else if (isNightMode || lower.includes('night') || lower.includes('dark')) {
       incidentType = 'NIGHTTIME_BATHROOM_FALL';
     } else if (lower.includes('bathroom') || lower.includes('tile') || lower.includes('shower') || lower.includes('water')) {
       incidentType = 'BATHROOM_FALL';
     } else if (lower.includes('bed') || lower.includes('sleep')) {
       incidentType = 'BEDROOM_FALL';
-    } else if (lower.includes('stroke') || lower.includes('face') || lower.includes('arm')) {
-      incidentType = 'STROKE_SYMPTOMS';
     } else {
       incidentType = isNightMode ? 'NIGHTTIME_BATHROOM_FALL' : 'BATHROOM_FALL';
     }
@@ -149,19 +154,47 @@ export async function screenScamCallOnDevice(callerSpeech: string): Promise<Scam
   const lower = callerSpeech.toLowerCase();
 
   const scamIndicators = [
-    { phrase: 'gift card', weight: 40, category: 'Payment Extortion' },
-    { phrase: 'apple card', weight: 40, category: 'Payment Extortion' },
+    { phrase: 'gift card', weight: 45, category: 'Payment Extortion' },
+    { phrase: 'apple card', weight: 45, category: 'Payment Extortion' },
+    { phrase: 'target card', weight: 45, category: 'Payment Extortion' },
+    { phrase: 'google play card', weight: 45, category: 'Payment Extortion' },
     { phrase: 'arrest', weight: 35, category: 'Impersonation / Coercion' },
     { phrase: 'police', weight: 30, category: 'Impersonation / Coercion' },
-    { phrase: 'irs', weight: 35, category: 'Government Fraud' },
-    { phrase: 'grandson', weight: 35, category: 'Grandparent Bail Fraud' },
-    { phrase: 'jail', weight: 30, category: 'Grandparent Bail Fraud' },
+    { phrase: 'irs', weight: 40, category: 'Government Impersonation' },
+    { phrase: 'social security', weight: 35, category: 'Government Impersonation' },
+    { phrase: 'federal', weight: 25, category: 'Government Impersonation' },
+    { phrase: 'grandson', weight: 40, category: 'Grandparent Bail Fraud' },
+    { phrase: 'granddaughter', weight: 40, category: 'Grandparent Bail Fraud' },
+    { phrase: 'jail', weight: 35, category: 'Grandparent Bail Fraud' },
+    { phrase: 'prison', weight: 35, category: 'Grandparent Bail Fraud' },
+    { phrase: 'bail', weight: 40, category: 'Grandparent Bail Fraud' },
     { phrase: 'urgent', weight: 20, category: 'High-Pressure Tactic' },
-    { phrase: 'wire transfer', weight: 35, category: 'Financial Fraud' },
-    { phrase: 'bitcoin', weight: 40, category: 'Crypto Extortion' },
-    { phrase: 'don\'t tell your', weight: 45, category: 'Isolation Tactic' },
+    { phrase: 'wire transfer', weight: 40, category: 'Financial Fraud' },
+    { phrase: 'wire', weight: 30, category: 'Financial Fraud' },
+    { phrase: 'moneygram', weight: 40, category: 'Financial Fraud' },
+    { phrase: 'western union', weight: 40, category: 'Financial Fraud' },
+    { phrase: 'bitcoin', weight: 45, category: 'Crypto Extortion' },
+    { phrase: 'crypto', weight: 40, category: 'Crypto Extortion' },
+    { phrase: 'bitcoin atm', weight: 45, category: 'Crypto Extortion' },
+    { phrase: 'don\'t tell', weight: 45, category: 'Isolation Tactic' },
+    { phrase: 'keep this secret', weight: 45, category: 'Isolation Tactic' },
     { phrase: 'do not hang up', weight: 35, category: 'High-Pressure Tactic' },
-    { phrase: 'bank account suspended', weight: 35, category: 'Bank Phishing' }
+    { phrase: 'bank account', weight: 25, category: 'Bank Phishing' },
+    { phrase: 'checking account', weight: 25, category: 'Bank Phishing' },
+    { phrase: 'suspended', weight: 25, category: 'Impersonation / Coercion' },
+    { phrase: 'technical support', weight: 40, category: 'Tech Support Scam' },
+    { phrase: 'microsoft', weight: 30, category: 'Tech Support Scam' },
+    { phrase: 'anydesk', weight: 45, category: 'Tech Support Scam' },
+    { phrase: 'teamviewer', weight: 45, category: 'Tech Support Scam' },
+    { phrase: 'virus', weight: 30, category: 'Tech Support Scam' },
+    { phrase: 'infected', weight: 25, category: 'Tech Support Scam' },
+    { phrase: 'sweepstakes', weight: 40, category: 'Lottery Fraud' },
+    { phrase: 'lottery', weight: 40, category: 'Lottery Fraud' },
+    { phrase: 'publishers clearing house', weight: 45, category: 'Lottery Fraud' },
+    { phrase: 'won $', weight: 35, category: 'Lottery Fraud' },
+    { phrase: 'claim your', weight: 30, category: 'Lottery Fraud' },
+    { phrase: 'processing tax', weight: 40, category: 'Lottery Fraud' },
+    { phrase: 'processing fee', weight: 40, category: 'Lottery Fraud' }
   ];
 
   let score = 0;

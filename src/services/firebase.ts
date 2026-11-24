@@ -3,13 +3,15 @@ import { initializeAppCheck, CustomProvider } from 'firebase/app-check';
 
 // Default / fallback Firebase config for SilverGuard
 // In production or judge testing, these can be set via environment variables (VITE_FIREBASE_*)
+const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.meta.env : (typeof process !== 'undefined' && process.env ? process.env : {} as any);
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyD-SilverGuardDemoKeyPlaceholderForJudges",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "silverguard-hybrid-ai.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "silverguard-hybrid-ai",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "silverguard-hybrid-ai.appspot.com",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1038492049182",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:1038492049182:web:7f8e9a0b1c2d3e4f5a6b7c",
+  apiKey: env.VITE_FIREBASE_API_KEY || "AIzaSyD-SilverGuardDemoKeyPlaceholderForJudges",
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "silverguard-hybrid-ai.firebaseapp.com",
+  projectId: env.VITE_FIREBASE_PROJECT_ID || "silverguard-hybrid-ai",
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "silverguard-hybrid-ai.appspot.com",
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1038492049182",
+  appId: env.VITE_FIREBASE_APP_ID || "1:1038492049182:web:7f8e9a0b1c2d3e4f5a6b7c",
 };
 
 // Enable App Check Debug Token (Explicitly permitted by Hackathon Rules for judging and testing)
