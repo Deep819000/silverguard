@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "test": "node --experimental-strip-types comprehensive-test.mjs",
+    "test": "node --experimental-strip-types comprehensive-test.mjs && node --experimental-strip-types edge-cases-stress-test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -9,6 +9,14 @@ import type {
   SeniorProfile 
 } from '../types/index.ts';
 
+// Helper function for night hours with midnight wraparound
+export function isWithinNightHours(timeStr: string, startStr: string = "22:00", endStr: string = "07:30"): boolean {
+  if (startStr > endStr) {
+    return timeStr >= startStr || timeStr <= endStr;
+  }
+  return timeStr >= startStr && timeStr <= endStr;
+}
+
 // Check if Chrome Built-in On-Device Prompt API is available
 export async function checkOnDeviceNanoAvailability(): Promise<{ available: boolean; provider: string }> {
   if (typeof window !== 'undefined') {
@@ -40,12 +48,24 @@ export async function analyzeDistressOnDevice(
   const startTime = performance.now();
   const lower = spokenText.toLowerCase();
 
+  // Benign conversational expressions containing "fall" or "fell"
+  const benignExpressions = ['fell asleep', 'fall asleep', 'falling asleep', 'sleepy'];
+  const isBenign = benignExpressions.some(phrase => lower.includes(phrase));
+
+  // Negation guard: if someone says "I am not fine" or "I am not okay", DO NOT trigger false alarm!
+  const negationPhrases = [
+    'not fine', 'not okay', 'not alrite', 'not alright', 'not good', 'not well', 
+    'not up', 'cannot get up', "can't get up", "cannot stand", "can't stand", "not safe"
+  ];
+  const isNegated = negationPhrases.some(neg => lower.includes(neg));
+
   // Keyword triage detection
   const criticalKeywords = [
     'fell', 'fall', 'floor', "can't get up", "cannot get up", "can't move", "cannot move", 
     'bleeding', 'blood', 'chest pain', 'chest feels', 'heart', 'head hurt', 'head bump',
     'stroke', 'dizzy', 'fainted', 'slipped', 'tripped', 'broken', 'fracture',
-    'numbness', 'numb', 'slurred', 'droop', 'paralyzed', 'paralysis'
+    'numbness', 'numb', 'slurred', 'droop', 'paralyzed', 'paralysis',
+    'tumble', 'spill', 'collapsed', 'call 911', 'call ambulance', 'need an ambulance', 'emergency'
   ];
   const elevatedKeywords = ['help', 'hurts', 'pain', 'trouble', 'weak', 'weakness', 'scared', 'breath', 'air', 'groan', 'unsteady'];
   const falseAlarmKeywords = ['okay', 'fine', 'sorry', 'nevermind', 'mistake', 'cancel', 'just dropped', 'false alarm', 'up now'];
@@ -58,7 +78,10 @@ export async function analyzeDistressOnDevice(
   let severity: DistressSeverity = 'MODERATE';
   let incidentType: IncidentType = isNightMode ? 'NIGHTTIME_BATHROOM_FALL' : 'GENERAL_DISTRESS';
 
-  if (falseAlarmKeywords.some(kw => lower.includes(kw))) {
+  if (isBenign) {
+    severity = 'MODERATE';
+    incidentType = 'GENERAL_DISTRESS';
+  } else if (!isNegated && falseAlarmKeywords.some(kw => lower.includes(kw))) {
     severity = 'FALSE_ALARM';
   } else if (criticalKeywords.some(kw => lower.includes(kw))) {
     severity = 'CRITICAL';
@@ -194,7 +217,20 @@ export async function screenScamCallOnDevice(callerSpeech: string): Promise<Scam
     { phrase: 'won $', weight: 35, category: 'Lottery Fraud' },
     { phrase: 'claim your', weight: 30, category: 'Lottery Fraud' },
     { phrase: 'processing tax', weight: 40, category: 'Lottery Fraud' },
-    { phrase: 'processing fee', weight: 40, category: 'Lottery Fraud' }
+    { phrase: 'processing fee', weight: 40, category: 'Lottery Fraud' },
+    { phrase: 'medicare card', weight: 45, category: 'Healthcare / Medicare Fraud' },
+    { phrase: 'medicare', weight: 30, category: 'Healthcare / Medicare Fraud' },
+    { phrase: 'power shutoff', weight: 45, category: 'Utility Disconnection Scam' },
+    { phrase: 'disconnect your electricity', weight: 45, category: 'Utility Disconnection Scam' },
+    { phrase: 'shut off your power', weight: 45, category: 'Utility Disconnection Scam' },
+    { phrase: 'electric bill', weight: 30, category: 'Utility Disconnection Scam' },
+    { phrase: 'zelle', weight: 45, category: 'P2P Wire Fraud' },
+    { phrase: 'cashapp', weight: 45, category: 'P2P Wire Fraud' },
+    { phrase: 'cash app', weight: 45, category: 'P2P Wire Fraud' },
+    { phrase: 'venmo', weight: 40, category: 'P2P Wire Fraud' },
+    { phrase: 'one-time code', weight: 45, category: 'Account Takeover Phishing' },
+    { phrase: 'verification code', weight: 40, category: 'Account Takeover Phishing' },
+    { phrase: 'pin number', weight: 40, category: 'Account Takeover Phishing' }
   ];
 
   let score = 0;
@@ -318,11 +354,18 @@ Please format response in clean JSON matching:
   }
 
   // Structured Clinical Fallback Handoff with Lockbox and Anticoagulant Warnings
+  const hasLockbox = Boolean(profile.lockboxCode && profile.lockboxCode.trim() !== '' && profile.lockboxCode !== 'NONE');
+  const lockboxText = hasLockbox
+    ? `KEY LOCKBOX ACCESS: Code [ ${profile.lockboxCode} ] located on front porch railing. Do not breach exterior door; physical master key is inside lockbox.`
+    : `KEY LOCKBOX ACCESS: No physical lockbox on file. Contact apartment building manager / concierge or prepare master entry bypass.`;
+
   const isAnticoagulant = profile.isAnticoagulant || profile.currentMedications.some(m => 
     m.toLowerCase().includes('warfarin') || 
     m.toLowerCase().includes('eliquis') || 
     m.toLowerCase().includes('aspirin') || 
-    m.toLowerCase().includes('blood thinner')
+    m.toLowerCase().includes('blood thinner') ||
+    m.toLowerCase().includes('xarelto') ||
+    m.toLowerCase().includes('plavix')
   );
 
   return {
@@ -331,7 +374,7 @@ Please format response in clean JSON matching:
     severity: distressResult.severity,
     patientSummary: `${profile.name}, ${profile.age}yo living alone at ${profile.homeAddress}. Acute ${distressResult.incidentType === 'NIGHTTIME_BATHROOM_FALL' ? 'NIGHTTIME' : 'daytime'} fall event in ${roomContext}. Patient failed to cancel 30s countdown.`,
     triageDetails: `Acoustic impact keywords [${distressResult.detectedKeywords.join(', ')}]. Mobility status: ${profile.mobilityAid}. High index of suspicion for hip/femoral fracture and secondary head trauma.`,
-    lockboxAccessInstructions: `KEY LOCKBOX ACCESS: Code [ ${profile.lockboxCode} ] located on front porch railing. Do not breach exterior door; physical master key is inside lockbox.`,
+    lockboxAccessInstructions: lockboxText,
     suspectedInjuries: [
       'Right femoral neck fracture or pelvic contusion (high risk on bathroom tile)',
       'Potential cervical/lumbar spine strain from abrupt floor impact',
@@ -343,9 +386,11 @@ Please format response in clean JSON matching:
     suggestedParamedicPrep: [
       'Bring scoop stretcher & cervical immobilization collar into residence',
       'Prepare 12-lead ECG monitor upon entry',
-      `Use Lockbox Code [ ${profile.lockboxCode} ] to unlock front entrance without forced entry delay`
+      hasLockbox
+        ? `Use Lockbox Code [ ${profile.lockboxCode} ] to unlock front entrance without forced entry delay`
+        : 'Contact building superintendent / prepare non-destructive entry tools'
     ],
-    caregiverAlertMessage: `URGENT (SilverGuard Alert): Emergency fall detected for ${profile.name} at ${timestamp} (${profile.homeAddress}). Lockbox code ${profile.lockboxCode} provided to EMS. Paramedic dispatch pre-alert transmitted. Emergency services arriving at registered home address.`,
+    caregiverAlertMessage: `URGENT (SilverGuard Alert): Emergency fall detected for ${profile.name} at ${timestamp} (${profile.homeAddress}). ${hasLockbox ? `Lockbox code ${profile.lockboxCode} provided to EMS.` : 'No lockbox on file; apartment access required.'} Paramedic dispatch pre-alert transmitted. Emergency services arriving at registered home address.`,
     generatedBy: 'Firebase AI Logic (Gemini 2.5 Flash Cloud Engine)'
   };
 }
