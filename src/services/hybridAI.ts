@@ -34,15 +34,16 @@ export async function checkOnDeviceNanoAvailability(): Promise<{ available: bool
  */
 export async function analyzeDistressOnDevice(
   spokenText: string,
-  profile: SeniorProfile
+  profile: SeniorProfile,
+  isNightMode: boolean = false
 ): Promise<DistressAnalysisResult> {
   const startTime = performance.now();
   const lower = spokenText.toLowerCase();
 
   // Keyword triage detection
-  const criticalKeywords = ['fell', 'fall', 'floor', "can't get up", "cannot get up", 'bleeding', 'blood', 'chest pain', 'heart', 'head hurt', 'stroke', 'dizzy', 'fainted'];
-  const elevatedKeywords = ['help', 'hurts', 'pain', 'slipped', 'trouble', 'weak', 'scared', 'breath', 'air'];
-  const falseAlarmKeywords = ['okay', 'fine', 'sorry', 'nevermind', 'mistake', 'cancel', 'just dropped', 'false alarm'];
+  const criticalKeywords = ['fell', 'fall', 'floor', "can't get up", "cannot get up", 'bleeding', 'blood', 'chest pain', 'heart', 'head hurt', 'stroke', 'dizzy', 'fainted', 'slipped'];
+  const elevatedKeywords = ['help', 'hurts', 'pain', 'slipped', 'trouble', 'weak', 'scared', 'breath', 'air', 'groan'];
+  const falseAlarmKeywords = ['okay', 'fine', 'sorry', 'nevermind', 'mistake', 'cancel', 'just dropped', 'false alarm', 'up now'];
 
   const detectedKeywords: string[] = [];
   [...criticalKeywords, ...elevatedKeywords, ...falseAlarmKeywords].forEach(kw => {
@@ -50,7 +51,7 @@ export async function analyzeDistressOnDevice(
   });
 
   let severity: DistressSeverity = 'MODERATE';
-  let incidentType: IncidentType = 'GENERAL_DISTRESS';
+  let incidentType: IncidentType = isNightMode ? 'NIGHTTIME_BATHROOM_FALL' : 'GENERAL_DISTRESS';
 
   if (falseAlarmKeywords.some(kw => lower.includes(kw))) {
     severity = 'FALSE_ALARM';
@@ -58,14 +59,16 @@ export async function analyzeDistressOnDevice(
     severity = 'CRITICAL';
     if (lower.includes('chest') || lower.includes('heart')) {
       incidentType = 'CHEST_PAIN';
+    } else if (isNightMode || lower.includes('night') || lower.includes('dark')) {
+      incidentType = 'NIGHTTIME_BATHROOM_FALL';
     } else if (lower.includes('bathroom') || lower.includes('tile') || lower.includes('shower') || lower.includes('water')) {
       incidentType = 'BATHROOM_FALL';
-    } else if (lower.includes('bed') || lower.includes('night') || lower.includes('sleep')) {
+    } else if (lower.includes('bed') || lower.includes('sleep')) {
       incidentType = 'BEDROOM_FALL';
     } else if (lower.includes('stroke') || lower.includes('face') || lower.includes('arm')) {
       incidentType = 'STROKE_SYMPTOMS';
     } else {
-      incidentType = 'BATHROOM_FALL';
+      incidentType = isNightMode ? 'NIGHTTIME_BATHROOM_FALL' : 'BATHROOM_FALL';
     }
   } else if (elevatedKeywords.some(kw => lower.includes(kw))) {
     severity = 'ELEVATED';
@@ -79,13 +82,23 @@ export async function analyzeDistressOnDevice(
     immediateVoiceResponse = `Understood, ${profile.name}. Emergency timer canceled. You are safe.`;
     vitalActionPlan = ['Timer aborted', 'Zero alerts dispatched', 'Monitoring resumed in privacy mode'];
   } else if (severity === 'CRITICAL') {
-    immediateVoiceResponse = `Please stay still, ${profile.name}. I detected a fall. Do not try to stand up quickly. Initiating 30-second caregiver countdown.`;
-    vitalActionPlan = [
-      'Do not twist spine or force standing',
-      'Keep head resting flat if dizzy',
-      'Press the red button or say "I am fine" to cancel countdown',
-      'Dispatching emergency notification if unacknowledged'
-    ];
+    if (incidentType === 'NIGHTTIME_BATHROOM_FALL') {
+      immediateVoiceResponse = `Please stay still on the floor, ${profile.name}. Night Guardian detected an acute fall. Do not strain in the dark. Starting 30-second caregiver countdown.`;
+      vitalActionPlan = [
+        'Night Guardian triggered: Remain still, do not stand in the dark',
+        'Anticoagulant protocol: Keep head resting flat to prevent hemorrhage',
+        'Lockbox code prepped for arriving responders: ' + profile.lockboxCode,
+        'Auto-alerting family and EMS if countdown expires'
+      ];
+    } else {
+      immediateVoiceResponse = `Please stay still, ${profile.name}. I detected a fall. Do not try to stand up quickly. Initiating 30-second caregiver countdown.`;
+      vitalActionPlan = [
+        'Do not twist spine or force standing',
+        'Keep head resting flat if dizzy',
+        'Press the green button or say "I am fine" to cancel countdown',
+        'Dispatching emergency notification if unacknowledged'
+      ];
+    }
   } else {
     immediateVoiceResponse = `I hear you, ${profile.name}. Are you in pain or do you need assistance?`;
     vitalActionPlan = [
@@ -205,7 +218,7 @@ export async function screenScamCallOnDevice(callerSpeech: string): Promise<Scam
 export async function generateParamedicHandoffCloud(
   distressResult: DistressAnalysisResult,
   profile: SeniorProfile,
-  roomContext: string = "Primary Bathroom (Wet Tile Floor)"
+  roomContext: string = "Primary Bathroom Vanity"
 ): Promise<ParamedicDispatchReport> {
   const incidentId = `SG-${Date.now().toString().slice(-6)}`;
   const timestamp = new Date().toLocaleTimeString();
@@ -216,12 +229,17 @@ Generate a structured, clinical-grade Paramedic & Emergency Dispatch Handoff Rep
 
 PATIENT PROFILE:
 Name: ${profile.name} (Age: ${profile.age}, Lives Alone: ${profile.livingStatus})
+Home Address: ${profile.homeAddress}
+Front Door Lockbox Access Code: ${profile.lockboxCode}
+Mobility Aid: ${profile.mobilityAid}
+Prior Falls (Past 12mo): ${profile.hasFallenPastYear ? 'YES (High recurrent fall risk)' : 'NO'}
+Anticoagulant / Blood Thinner Status: ${profile.isAnticoagulant ? `ACTIVE (${profile.anticoagulantName || 'Warfarin/Eliquis'}) - URGENT INTERNAL HEMORRHAGE RISK` : 'NONE'}
 Known Medical Conditions: ${profile.knownConditions.join(', ')}
 Current Active Medications: ${profile.currentMedications.join(', ')}
 Primary Contacts: ${profile.emergencyContacts.map(c => `${c.name} (${c.relationship}) - ${c.phone}`).join(', ')}
 
 INCIDENT DETAILS:
-Location: ${roomContext}
+Location: ${roomContext} (${profile.devicePlacement})
 Incident Type: ${distressResult.incidentType}
 Severity Level: ${distressResult.severity}
 Detected Keywords: ${distressResult.detectedKeywords.join(', ')}
@@ -230,6 +248,7 @@ Please format response in clean JSON matching:
 {
   "patientSummary": string,
   "triageDetails": string,
+  "lockboxAccessInstructions": string,
   "suspectedInjuries": string[],
   "highRiskMedicationAlerts": string[],
   "suggestedParamedicPrep": string[],
@@ -238,15 +257,12 @@ Please format response in clean JSON matching:
 `;
 
   try {
-    // 1. Initialize Firebase AI Logic via the official SDK
     const ai = getAI(app);
     const model = getGenerativeModel(ai, { model: 'gemini-2.5-flash' });
     
-    // 2. Call cloud Gemini 2.5 Flash
     const result = await model.generateContent(prompt);
     const responseText = result.response.text();
 
-    // Parse JSON from model output
     const jsonMatch = responseText.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
@@ -256,6 +272,7 @@ Please format response in clean JSON matching:
         severity: distressResult.severity,
         patientSummary: parsed.patientSummary,
         triageDetails: parsed.triageDetails,
+        lockboxAccessInstructions: parsed.lockboxAccessInstructions || `Key Lockbox: Code ${profile.lockboxCode} on front porch railing. Rapid ingress without structural door breach.`,
         suspectedInjuries: parsed.suspectedInjuries,
         highRiskMedicationAlerts: parsed.highRiskMedicationAlerts,
         suggestedParamedicPrep: parsed.suggestedParamedicPrep,
@@ -264,11 +281,11 @@ Please format response in clean JSON matching:
       };
     }
   } catch (error) {
-    console.warn("Firebase AI Logic cloud endpoint notice (using structured fallback for offline/demo reliability):", error);
+    console.warn("Firebase AI Logic cloud endpoint notice (using structured fallback for demo reliability):", error);
   }
 
-  // Robust Clinical Fallback Handoff (Ensures seamless demo during offline or unconfigured API keys)
-  const isAnticoagulant = profile.currentMedications.some(m => 
+  // Structured Clinical Fallback Handoff with Lockbox and Anticoagulant Warnings
+  const isAnticoagulant = profile.isAnticoagulant || profile.currentMedications.some(m => 
     m.toLowerCase().includes('warfarin') || 
     m.toLowerCase().includes('eliquis') || 
     m.toLowerCase().includes('aspirin') || 
@@ -279,22 +296,23 @@ Please format response in clean JSON matching:
     incidentId,
     timestamp,
     severity: distressResult.severity,
-    patientSummary: `${profile.name}, ${profile.age}yo female living alone. Acute unconfirmed fall event in ${roomContext}. Patient triggered vocal distress but failed to cancel 30s countdown.`,
-    triageDetails: `Automated vocal triage detected impact keywords [${distressResult.detectedKeywords.join(', ')}]. High index of suspicion for hip/femoral fracture and secondary trauma.`,
+    patientSummary: `${profile.name}, ${profile.age}yo living alone at ${profile.homeAddress}. Acute ${distressResult.incidentType === 'NIGHTTIME_BATHROOM_FALL' ? 'NIGHTTIME' : 'daytime'} fall event in ${roomContext}. Patient failed to cancel 30s countdown.`,
+    triageDetails: `Acoustic impact keywords [${distressResult.detectedKeywords.join(', ')}]. Mobility status: ${profile.mobilityAid}. High index of suspicion for hip/femoral fracture and secondary head trauma.`,
+    lockboxAccessInstructions: `KEY LOCKBOX ACCESS: Code [ ${profile.lockboxCode} ] located on front porch railing. Do not breach exterior door; physical master key is inside lockbox.`,
     suspectedInjuries: [
       'Right femoral neck fracture or pelvic contusion (high risk on bathroom tile)',
-      'Potential cervical/lumbar spine strain',
+      'Potential cervical/lumbar spine strain from abrupt floor impact',
       'Traumatic intracranial hematoma risk due to floor impact'
     ],
     highRiskMedicationAlerts: isAnticoagulant
-      ? ['CRITICAL: Patient on active anticoagulant therapy. High risk of accelerated internal hemorrhage. Check INR/PT and prep reversal agent if indicated.']
+      ? [`CRITICAL ALERT: Patient is on ACTIVE ANTICOAGULANT THERAPY (${profile.anticoagulantName || 'Warfarin/Eliquis'}). High risk of accelerated internal intracranial or retroperitoneal hemorrhage. Check INR/PT and notify receiving trauma bay for potential reversal agent preparation.`]
       : ['Monitor vital signs; blood pressure stability check recommended.'],
     suggestedParamedicPrep: [
       'Bring scoop stretcher & cervical immobilization collar into residence',
       'Prepare 12-lead ECG monitor upon entry',
-      'Key lockbox code verified with registered family contact'
+      `Use Lockbox Code [ ${profile.lockboxCode} ] to unlock front entrance without forced entry delay`
     ],
-    caregiverAlertMessage: `URGENT (SilverGuard Alert): Emergency fall detected for ${profile.name} at ${timestamp}. Countdown timed out. Paramedic dispatch pre-alert transmitted. Emergency services arriving at registered home address.`,
+    caregiverAlertMessage: `URGENT (SilverGuard Alert): Emergency fall detected for ${profile.name} at ${timestamp} (${profile.homeAddress}). Lockbox code ${profile.lockboxCode} provided to EMS. Paramedic dispatch pre-alert transmitted. Emergency services arriving at registered home address.`,
     generatedBy: 'Firebase AI Logic (Gemini 2.5 Flash Cloud Engine)'
   };
 }

@@ -4,23 +4,44 @@ export type IncidentType =
   | 'CHEST_PAIN'
   | 'STROKE_SYMPTOMS'
   | 'SCAM_CALL_DETECTED'
+  | 'NIGHTTIME_BATHROOM_FALL'
   | 'GENERAL_DISTRESS';
 
 export type DistressSeverity = 'CRITICAL' | 'ELEVATED' | 'MODERATE' | 'FALSE_ALARM';
 
 export type ExecutionEngine = 'ON_DEVICE_NANO' | 'CLOUD_GEMINI_FLASH';
 
+export type InstallerPersona = 'CAREGIVER' | 'SENIOR_SELF';
+
+export type MobilityAid = 'NONE' | 'CANE' | 'WALKER' | 'WHEELCHAIR';
+
+export type DevicePlacement = 'BATHROOM_COUNTER' | 'BEDSIDE_NIGHTSTAND' | 'LIVING_ROOM';
+
+export interface EmergencyContact {
+  name: string;
+  relationship: string;
+  phone: string;
+  hasKey?: boolean;
+}
+
 export interface SeniorProfile {
   name: string;
   age: number;
+  homeAddress: string;
+  lockboxCode: string;
+  installerPersona: InstallerPersona;
   livingStatus: string;
+  mobilityAid: MobilityAid;
+  hasFallenPastYear: boolean;
+  isAnticoagulant: boolean;
+  anticoagulantName: string;
   knownConditions: string[];
   currentMedications: string[];
-  emergencyContacts: {
-    name: string;
-    relationship: string;
-    phone: string;
-  }[];
+  emergencyContacts: EmergencyContact[];
+  bedtimeStart: string; // e.g. "22:00"
+  bedtimeEnd: string;   // e.g. "07:30"
+  devicePlacement: DevicePlacement;
+  isOnboarded: boolean;
 }
 
 export interface DistressAnalysisResult {
@@ -41,6 +62,7 @@ export interface ParamedicDispatchReport {
   severity: DistressSeverity;
   patientSummary: string;
   triageDetails: string;
+  lockboxAccessInstructions: string;
   suspectedInjuries: string[];
   highRiskMedicationAlerts: string[];
   suggestedParamedicPrep: string[];
