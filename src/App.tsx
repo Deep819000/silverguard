@@ -24,7 +24,11 @@ import {
   Key, 
   ArrowRight, 
   Check, 
-  RefreshCw 
+  RefreshCw,
+  Pill,
+  Utensils,
+  Plus,
+  Send
 } from 'lucide-react';
 import { 
   analyzeDistressOnDevice, 
@@ -38,7 +42,8 @@ import type {
   ParamedicDispatchReport, 
   ScamAnalysisResult,
   MobilityAid,
-  DevicePlacement
+  DevicePlacement,
+  ScheduledMedication
 } from './types';
 
 // Clinical Default Demo Profile
@@ -65,9 +70,55 @@ const INITIAL_PROFILE: SeniorProfile = {
   isOnboarded: true
 };
 
+// Default Prescribed Medications
+const INITIAL_MEDICATIONS: ScheduledMedication[] = [
+  {
+    id: "med-1",
+    name: "Warfarin (Coumadin)",
+    dosage: "5mg Tablet",
+    category: "Blood Thinner",
+    scheduledTime: "08:00 AM",
+    mealAssociation: "Breakfast",
+    foodInstructions: "Take with food and a full 8oz glass of water. Avoid sudden increases in green leafy vegetables.",
+    pillsRemaining: 18,
+    pillsTotal: 30,
+    refillThreshold: 5,
+    status: "PENDING",
+    missedAttempts: 0
+  },
+  {
+    id: "med-2",
+    name: "Lisinopril",
+    dosage: "10mg Tablet",
+    category: "Blood Pressure",
+    scheduledTime: "08:00 AM",
+    mealAssociation: "Breakfast",
+    foodInstructions: "Take with breakfast oatmeal or toast. Monitor for dizziness when standing up.",
+    pillsRemaining: 4, // Trigger REFILL NEEDED!
+    pillsTotal: 30,
+    refillThreshold: 5,
+    status: "PENDING",
+    missedAttempts: 0
+  },
+  {
+    id: "med-3",
+    name: "Vitamin D3 & Calcium",
+    dosage: "2000 IU / 600mg",
+    category: "Bone Health",
+    scheduledTime: "01:00 PM",
+    mealAssociation: "Lunch",
+    foodInstructions: "Take with midday meal for optimal calcium absorption.",
+    pillsRemaining: 24,
+    pillsTotal: 30,
+    refillThreshold: 5,
+    status: "PENDING",
+    missedAttempts: 0
+  }
+];
+
 export default function App() {
   // Navigation
-  const [activeTab, setActiveTab] = useState<'guardian' | 'checkin' | 'cctv' | 'scam' | 'profile' | 'inspector'>('guardian');
+  const [activeTab, setActiveTab] = useState<'guardian' | 'checkin' | 'meds' | 'cctv' | 'scam' | 'profile' | 'inspector'>('guardian');
 
   // Senior Profile & Onboarding State
   const [profile, setProfile] = useState<SeniorProfile>(INITIAL_PROFILE);
@@ -101,6 +152,20 @@ export default function App() {
   const [isCallingPolice, setIsCallingPolice] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
+
+  // ==========================================
+  // MEDICATION & NUTRITION GUARDIAN STATE
+  // ==========================================
+  const [medications, setMedications] = useState<ScheduledMedication[]>(INITIAL_MEDICATIONS);
+  const [isMedAlarmOpen, setIsMedAlarmOpen] = useState(false);
+  const [medAlarmStrike, setMedAlarmStrike] = useState(1); // 1, 2, or 3
+  const [refillNotice, setRefillNotice] = useState<string | null>(null);
+  const [medEscalationSent, setMedEscalationSent] = useState(false);
+  const [showAddMedModal, setShowAddMedModal] = useState(false);
+  const [newMedName, setNewMedName] = useState('');
+  const [newMedDosage, setNewMedDosage] = useState('');
+  const [newMedTime, setNewMedTime] = useState('08:00 AM');
+  const [newMedPills, setNewMedPills] = useState(30);
 
   // Caregiver CCTV Portal State
   const [selectedCCTV, setSelectedCCTV] = useState<'device' | 'living' | 'hallway' | 'kitchen'>('device');
@@ -328,6 +393,75 @@ export default function App() {
     }
   };
 
+  // ==========================================
+  // MEDICATION ALARM & ADHERENCE LOGIC
+  // ==========================================
+  const triggerMedicationAlarm = () => {
+    setIsMedAlarmOpen(true);
+    setMedAlarmStrike(1);
+    setMedEscalationSent(false);
+    speakText(`${profile.name}, it is 8:00 AM. Time for your morning Warfarin and Lisinopril with breakfast.`);
+  };
+
+  const handleConfirmMedTaken = () => {
+    // Decrement pill count and mark taken
+    const updated = medications.map(med => {
+      if (med.scheduledTime === '08:00 AM') {
+        return {
+          ...med,
+          pillsRemaining: Math.max(0, med.pillsRemaining - 1),
+          status: 'TAKEN' as const,
+          missedAttempts: 0
+        };
+      }
+      return med;
+    });
+    setMedications(updated);
+    setIsMedAlarmOpen(false);
+    speakText(`Thank you, ${profile.name}. Morning medication logged as taken. Pill inventory updated.`);
+  };
+
+  const handleMissedMedStrike = () => {
+    if (medAlarmStrike < 3) {
+      const next = medAlarmStrike + 1;
+      setMedAlarmStrike(next);
+      speakText(`Reminder ${next} of 3. ${profile.name}, please take your morning blood pressure medication with food.`);
+    } else {
+      // Strike 3 missed -> Escalate to Family Member!
+      setMedEscalationSent(true);
+      speakText(`Critical Alert: 3 missed medication alarms. Dispatched urgent SMS alert to Sarah Vance.`);
+    }
+  };
+
+  const handleOrderRefill = (medName: string) => {
+    setRefillNotice(`Refill request for ${medName} sent to Springfield Community Pharmacy and Sarah Vance.`);
+    speakText(`Refill order sent to pharmacy for ${medName}.`);
+    setTimeout(() => setRefillNotice(null), 5000);
+  };
+
+  const handleAddMedication = () => {
+    if (!newMedName) return;
+    const newMed: ScheduledMedication = {
+      id: `med-${Date.now()}`,
+      name: newMedName,
+      dosage: newMedDosage || 'Standard Dose',
+      category: 'General',
+      scheduledTime: newMedTime,
+      mealAssociation: 'Breakfast',
+      foodInstructions: 'Take as directed by physician.',
+      pillsRemaining: newMedPills,
+      pillsTotal: newMedPills,
+      refillThreshold: 5,
+      status: 'PENDING',
+      missedAttempts: 0
+    };
+    setMedications([...medications, newMed]);
+    setShowAddMedModal(false);
+    setNewMedName('');
+    setNewMedDosage('');
+    speakText(`Added ${newMed.name} to the daily schedule.`);
+  };
+
   // Speech Recognition Setup (Web Speech API)
   const toggleListening = () => {
     if (isListening) {
@@ -395,24 +529,33 @@ export default function App() {
                     ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' 
                     : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
                 }`}>
-                  {isNightMode ? '🌙 Night Guardian Active' : '☀️ Day Guardian Active'}
+                  {isNightMode ? '🌙 Night Guardian' : '☀️ Day Guardian'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
-                {profile.name} • {profile.devicePlacement.replace('_', ' ')} • Lockbox: {profile.lockboxCode}
+                {profile.name} • Lockbox: <strong className="text-emerald-400 font-mono">{profile.lockboxCode}</strong> • Meds: {medications.length} Prescribed
               </p>
             </div>
           </div>
 
           {/* Engine Badges & Controls */}
           <div className="flex items-center flex-wrap gap-2 text-xs">
+            {/* Quick Medication Test Alarm Button */}
+            <button
+              onClick={triggerMedicationAlarm}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-200 font-bold"
+            >
+              <Pill className="w-3.5 h-3.5 text-indigo-400" />
+              <span>Test 8 AM Med Alarm</span>
+            </button>
+
             {/* Night Guardian Sleep Mode Toggle */}
             <button
               onClick={() => {
                 const next = !isNightMode;
                 setIsNightMode(next);
                 speakText(next 
-                  ? "Night Guardian activated. Visual popups paused for sleep. Audio crash listener is 100% armed." 
+                  ? "Night Guardian activated. Visual popups paused. Audio crash listener is 100% armed." 
                   : "Good morning! Day mode resumed. Visual check-ins active."
                 );
               }}
@@ -423,10 +566,10 @@ export default function App() {
               }`}
             >
               {isNightMode ? <Moon className="w-3.5 h-3.5 text-blue-400" /> : <Sun className="w-3.5 h-3.5 text-amber-400" />}
-              <span className="font-bold">{isNightMode ? 'Sleep Shield (Armed)' : 'Switch to Night Mode'}</span>
+              <span className="font-bold">{isNightMode ? 'Sleep Shield Armed' : 'Sleep Mode'}</span>
             </button>
 
-            {/* Auto-Check Timer Pill (Day Mode Only) */}
+            {/* Auto-Check Timer Pill */}
             {!isNightMode && (
               <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
                 <Clock className="w-3.5 h-3.5 text-rose-400" />
@@ -447,7 +590,7 @@ export default function App() {
               <span>Nano: {nanoProvider}</span>
             </div>
 
-            {/* Re-run Onboarding Button for Judges */}
+            {/* Setup Wizard */}
             <button
               onClick={() => {
                 setTempProfile(profile);
@@ -470,7 +613,7 @@ export default function App() {
               }`}
             >
               {isSimulatedOffline ? <WifiOff className="w-3.5 h-3.5 text-amber-400" /> : <Wifi className="w-3.5 h-3.5 text-slate-400" />}
-              <span>{isSimulatedOffline ? 'Dead Zone (Offline)' : 'Online'}</span>
+              <span>{isSimulatedOffline ? 'Dead Zone' : 'Online'}</span>
             </button>
           </div>
         </div>
@@ -490,13 +633,23 @@ export default function App() {
           </button>
 
           <button
+            onClick={() => setActiveTab('meds')}
+            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
+              activeTab === 'meds' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Pill className="w-4 h-4 text-indigo-400" />
+            <span>Medications & Meals</span>
+          </button>
+
+          <button
             onClick={() => setActiveTab('checkin')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
               activeTab === 'checkin' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <Camera className="w-4 h-4 text-emerald-400" />
-            <span>Visual Check-In & Police Chain</span>
+            <span>Visual Check-In & Police</span>
           </button>
 
           <button
@@ -543,6 +696,14 @@ export default function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        {/* REFILL TOAST NOTICE */}
+        {refillNotice && (
+          <div className="mb-6 p-4 rounded-2xl bg-emerald-950 border border-emerald-500 text-emerald-200 text-sm font-bold flex items-center space-x-2 animate-in fade-in duration-300">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+            <span>{refillNotice}</span>
+          </div>
+        )}
+
         {/* NIGHT GUARDIAN ACTIVE BANNER */}
         {isNightMode && (
           <div className="mb-6 p-4 rounded-2xl bg-blue-950/40 border border-blue-500/40 flex items-center justify-between gap-4">
@@ -761,7 +922,121 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 2: VISUAL CHECK-IN & POLICE CHAIN (SUGGESTION 1)       */}
+        {/* TAB 2: MEDICATIONS & NUTRITION GUARDIAN (NEW FEATURE)     */}
+        {/* ========================================================= */}
+        {activeTab === 'meds' && (
+          <div className="space-y-8">
+            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                <div className="flex items-center space-x-3">
+                  <div className="p-3 bg-indigo-500/10 border border-indigo-500/30 rounded-2xl text-indigo-400">
+                    <Pill className="w-7 h-7" />
+                  </div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-white">
+                      Medication & Nutrition Adherence Guardian
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      Timed voice alarms, food pairings, automated pill inventory decrementing, and 3-strike missed dose escalation to Sarah Vance.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center space-x-3">
+                  <button
+                    onClick={() => setShowAddMedModal(true)}
+                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5"
+                  >
+                    <Plus className="w-4 h-4 text-indigo-400" />
+                    <span>Add Prescription</span>
+                  </button>
+
+                  <button
+                    onClick={triggerMedicationAlarm}
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg flex items-center space-x-1.5"
+                  >
+                    <Volume2 className="w-4 h-4" />
+                    <span>Test 8:00 AM Pill Alarm</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Medication Cards Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                {medications.map(med => {
+                  const isLowStock = med.pillsRemaining <= med.refillThreshold;
+                  return (
+                    <div 
+                      key={med.id}
+                      className={`p-5 rounded-2xl border transition-all ${
+                        isLowStock 
+                          ? 'bg-rose-950/30 border-rose-500/60' 
+                          : 'bg-slate-950 border-slate-800'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+                            {med.scheduledTime} • {med.mealAssociation}
+                          </span>
+                          <h4 className="text-lg font-bold text-white mt-1">{med.name}</h4>
+                          <span className="text-xs text-slate-400">{med.dosage} ({med.category})</span>
+                        </div>
+                        {isLowStock ? (
+                          <span className="px-2 py-1 bg-rose-600 text-white text-xs font-bold rounded-lg animate-pulse">
+                            LOW STOCK
+                          </span>
+                        ) : (
+                          <span className="px-2 py-1 bg-emerald-950 text-emerald-300 border border-emerald-500/40 text-xs font-bold rounded-lg">
+                            STOCKED
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 text-xs text-slate-300 space-y-1 mb-4">
+                        <div className="flex items-center space-x-1.5 text-amber-300 font-semibold">
+                          <Utensils className="w-3.5 h-3.5" />
+                          <span>Food Pairing Instructions:</span>
+                        </div>
+                        <p>{med.foodInstructions}</p>
+                      </div>
+
+                      {/* Pill Inventory Counter */}
+                      <div className="space-y-2 pt-2 border-t border-slate-800/80">
+                        <div className="flex justify-between text-xs">
+                          <span className="text-slate-400">Pill Supply Remaining:</span>
+                          <span className={`font-mono font-bold ${isLowStock ? 'text-rose-400' : 'text-emerald-400'}`}>
+                            {med.pillsRemaining} of {med.pillsTotal} pills
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                          <div 
+                            className={`h-full transition-all ${isLowStock ? 'bg-rose-500' : 'bg-emerald-500'}`}
+                            style={{ width: `${(med.pillsRemaining / med.pillsTotal) * 100}%` }}
+                          />
+                        </div>
+
+                        {/* Refill Button if Low */}
+                        {isLowStock && (
+                          <button
+                            onClick={() => handleOrderRefill(med.name)}
+                            className="w-full mt-3 py-2 px-3 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 shadow"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Request Refill ({med.pillsRemaining} Days Left)</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ========================================================= */}
+        {/* TAB 3: VISUAL CHECK-IN & POLICE CHAIN (SUGGESTION 1)       */}
         {/* ========================================================= */}
         {activeTab === 'checkin' && (
           <div className="space-y-8">
@@ -828,7 +1103,7 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 3: CCTV & CAREGIVER LIVE PORTAL (SUGGESTION 2)          */}
+        {/* TAB 4: CCTV & CAREGIVER LIVE PORTAL (SUGGESTION 2)          */}
         {/* ========================================================= */}
         {activeTab === 'cctv' && (
           <div className="space-y-8">
@@ -946,7 +1221,7 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 4: SCAM DEFENSE                                       */}
+        {/* TAB 5: SCAM DEFENSE                                       */}
         {/* ========================================================= */}
         {activeTab === 'scam' && (
           <div className="space-y-8">
@@ -999,7 +1274,7 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 5: PROFILE & MEDICAL VAULT                            */}
+        {/* TAB 6: PROFILE & MEDICAL VAULT                            */}
         {/* ========================================================= */}
         {activeTab === 'profile' && (
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
@@ -1053,7 +1328,7 @@ export default function App() {
         )}
 
         {/* ========================================================= */}
-        {/* TAB 6: ARCHITECTURE INSPECTOR                             */}
+        {/* TAB 7: ARCHITECTURE INSPECTOR                             */}
         {/* ========================================================= */}
         {activeTab === 'inspector' && (
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
@@ -1063,13 +1338,13 @@ export default function App() {
                 <strong className="text-emerald-400 block text-sm">🟢 Layer 1: On-Device (Gemini Nano)</strong>
                 <p>• Runs locally in memory with 0 bytes sent over network (Bathroom safe).</p>
                 <p>• Passive acoustic crash & fall analysis with ~140ms latency.</p>
-                <p>• Night Guardian sleep mode monitoring 24/7 without camera popups.</p>
+                <p>• Medication schedule & adherence tracking with offline audio alarms.</p>
               </div>
               <div className="p-4 rounded-xl bg-blue-950/20 border border-blue-500/30 text-xs space-y-2">
                 <strong className="text-blue-400 block text-sm">🔵 Layer 2: Cloud Escalation (Firebase AI Logic)</strong>
                 <p>• Uses official <code>firebase/ai</code> SDK with Gemini 2.5 Flash.</p>
                 <p>• Generates clinical paramedic dispatch dossiers with Lockbox Code [{profile.lockboxCode}].</p>
-                <p>• Coordinates family SMS alerts and 911 police dispatch packets.</p>
+                <p>• Coordinates family SMS alerts, missed dose notifications, and 911 police dispatch packets.</p>
               </div>
             </div>
           </div>
@@ -1077,8 +1352,155 @@ export default function App() {
       </main>
 
       {/* ========================================================= */}
-      {/* ONBOARDING WIZARD MODAL (CAREGIVER & SENIOR SELF-SETUP)   */}
+      {/* MODAL: 8:00 AM MEDICATION & MEAL ALARM (NEW FEATURE)      */}
       {/* ========================================================= */}
+      {isMedAlarmOpen && (
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border-2 border-indigo-500/80 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative text-center">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+              <div className="flex items-center space-x-2 text-indigo-400 font-bold text-xs">
+                <Pill className="w-4 h-4 animate-bounce" />
+                <span>SCHEDULED MEDICATION & BREAKFAST ALARM</span>
+              </div>
+              <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                medAlarmStrike === 1 ? 'bg-amber-500/20 text-amber-300' : 'bg-rose-500/20 text-rose-300 animate-pulse'
+              }`}>
+                Reminder Attempt {medAlarmStrike} of 3
+              </span>
+            </div>
+
+            <div className="p-3 bg-indigo-950/40 rounded-2xl border border-indigo-500/40 mb-6 flex items-center space-x-3 text-left">
+              <Utensils className="w-8 h-8 text-amber-400 flex-shrink-0" />
+              <div>
+                <strong className="text-white text-sm block">Breakfast & Morning Hydration:</strong>
+                <span className="text-xs text-slate-300">
+                  Please drink a full glass of water and take with breakfast oatmeal to prevent stomach distress.
+                </span>
+              </div>
+            </div>
+
+            <h3 className="text-2xl font-black text-white mb-4">
+              {profile.name}, time for morning medicine:
+            </h3>
+
+            {/* Pills to take */}
+            <div className="space-y-3 mb-6 text-left">
+              <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between">
+                <div>
+                  <strong className="text-white block text-sm">Warfarin (Coumadin) 5mg</strong>
+                  <span className="text-xs text-slate-400">Blood Thinner • Prevents strokes & clots</span>
+                </div>
+                <span className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold font-mono">1 Tablet</span>
+              </div>
+
+              <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between">
+                <div>
+                  <strong className="text-white block text-sm">Lisinopril 10mg</strong>
+                  <span className="text-xs text-slate-400">Blood Pressure • Take with food</span>
+                </div>
+                <span className="px-3 py-1 bg-indigo-600 text-white rounded-lg text-xs font-bold font-mono">1 Tablet</span>
+              </div>
+            </div>
+
+            {/* Missed dose escalation message if strike 3 */}
+            {medEscalationSent && (
+              <div className="mb-6 p-4 rounded-xl bg-rose-950 border border-rose-500 text-rose-200 text-xs font-bold text-left animate-pulse">
+                🚨 MISSED DOSE ALERT: 3 reminders passed unacknowledged. Urgent alert SMS dispatched to daughter Sarah Vance (+1 555-234-5678).
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                onClick={handleConfirmMedTaken}
+                className="col-span-2 py-4 px-6 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm rounded-2xl shadow-lg transition-transform hover:scale-105 flex items-center justify-center space-x-2"
+              >
+                <CheckCircle2 className="w-5 h-5" />
+                <span>I HAVE TAKEN MY MEDICINES</span>
+              </button>
+
+              <button
+                onClick={handleMissedMedStrike}
+                className="py-4 px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs rounded-2xl border border-slate-700"
+              >
+                Missed Dose ({medAlarmStrike}/3)
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================= */}
+      {/* MODAL: ADD PRESCRIPTION                                   */}
+      {/* ========================================================= */}
+      {showAddMedModal && (
+        <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border-2 border-indigo-500/80 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-white mb-4">Add Prescribed Medication</h3>
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="text-slate-400 block mb-1">Medication Name:</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Metformin"
+                  value={newMedName}
+                  onChange={e => setNewMedName(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-400 block mb-1">Dosage:</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 500mg Tablet"
+                  value={newMedDosage}
+                  onChange={e => setNewMedDosage(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-slate-400 block mb-1">Timing:</label>
+                  <input
+                    type="text"
+                    value={newMedTime}
+                    onChange={e => setNewMedTime(e.target.value)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400 block mb-1">Initial Pill Count:</label>
+                  <input
+                    type="number"
+                    value={newMedPills}
+                    onChange={e => setNewMedPills(parseInt(e.target.value) || 30)}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-4">
+                <button
+                  onClick={() => setShowAddMedModal(false)}
+                  className="px-4 py-2 bg-slate-800 text-slate-300 rounded-xl font-bold"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAddMedication}
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-bold"
+                >
+                  Save Medication
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ONBOARDING WIZARD MODAL */}
       {showOnboarding && (
         <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-lg flex items-center justify-center p-4">
           <div className="bg-slate-900 border-2 border-rose-500/80 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative">
@@ -1216,10 +1638,6 @@ export default function App() {
                     </button>
                   </div>
                 </div>
-
-                <div className="p-3 bg-amber-950/30 border border-amber-500/30 rounded-xl text-xs text-amber-300">
-                  CDC STEADI Insight: Seniors with a prior fall have a 300% higher probability of recurrent fractures.
-                </div>
               </div>
             )}
 
@@ -1254,10 +1672,6 @@ export default function App() {
                       className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
                     />
                   )}
-                </div>
-
-                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-xs text-slate-300">
-                  💡 <strong>Paramedic Handoff Fact:</strong> If a senior falls on blood thinners, Firebase AI Logic alerts EMS to prepare reversal agents for intracranial hemorrhage.
                 </div>
               </div>
             )}

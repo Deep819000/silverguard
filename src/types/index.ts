@@ -24,6 +24,21 @@ export interface EmergencyContact {
   hasKey?: boolean;
 }
 
+export interface ScheduledMedication {
+  id: string;
+  name: string;
+  dosage: string;
+  category: 'Blood Thinner' | 'Blood Pressure' | 'Bone Health' | 'General';
+  scheduledTime: string; // e.g. "08:00 AM"
+  mealAssociation: 'Breakfast' | 'Lunch' | 'Dinner' | 'Bedtime' | 'None';
+  foodInstructions: string;
+  pillsRemaining: number;
+  pillsTotal: number;
+  refillThreshold: number; // e.g. 5
+  status: 'PENDING' | 'TAKEN' | 'MISSED';
+  missedAttempts: number;
+}
+
 export interface SeniorProfile {
   name: string;
   age: number;
