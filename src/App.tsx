@@ -22,13 +22,13 @@ import {
   Moon, 
   Sun, 
   Key, 
-  ArrowRight, 
-  Check, 
   RefreshCw,
   Pill,
   Utensils,
   Plus,
-  Send
+  Send,
+  LogOut,
+  Home
 } from 'lucide-react';
 import { 
   analyzeDistressOnDevice, 
@@ -41,10 +41,11 @@ import type {
   DistressAnalysisResult, 
   ParamedicDispatchReport, 
   ScamAnalysisResult,
-  MobilityAid,
-  DevicePlacement,
   ScheduledMedication
 } from './types';
+import { WelcomePage } from './components/WelcomePage';
+import { AuthPage } from './components/AuthPage';
+import { OnboardingWizard } from './components/OnboardingWizard';
 
 // Clinical Default Demo Profile
 const INITIAL_PROFILE: SeniorProfile = {
@@ -94,7 +95,7 @@ const INITIAL_MEDICATIONS: ScheduledMedication[] = [
     scheduledTime: "08:00 AM",
     mealAssociation: "Breakfast",
     foodInstructions: "Take with breakfast oatmeal or toast. Monitor for dizziness when standing up.",
-    pillsRemaining: 4, // Trigger REFILL NEEDED!
+    pillsRemaining: 4,
     pillsTotal: 30,
     refillThreshold: 5,
     status: "PENDING",
@@ -117,14 +118,15 @@ const INITIAL_MEDICATIONS: ScheduledMedication[] = [
 ];
 
 export default function App() {
-  // Navigation
+  // Page Navigation State
+  const [currentPage, setCurrentPage] = useState<'welcome' | 'auth' | 'onboarding' | 'dashboard'>('welcome');
+
+  // Dashboard Sub-Tab Navigation
   const [activeTab, setActiveTab] = useState<'guardian' | 'checkin' | 'meds' | 'cctv' | 'scam' | 'profile' | 'inspector'>('guardian');
 
-  // Senior Profile & Onboarding State
+  // Senior Profile & Caregiver Role
   const [profile, setProfile] = useState<SeniorProfile>(INITIAL_PROFILE);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [onboardingStep, setOnboardingStep] = useState(1);
-  const [tempProfile, setTempProfile] = useState<SeniorProfile>(INITIAL_PROFILE);
+  const [currentCaregiver] = useState("Sarah Vance (Daughter)");
 
   // System & Engine Status
   const [isSimulatedOffline, setIsSimulatedOffline] = useState(false);
@@ -153,12 +155,10 @@ export default function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
 
-  // ==========================================
-  // MEDICATION & NUTRITION GUARDIAN STATE
-  // ==========================================
+  // Medication & Nutrition Guardian State
   const [medications, setMedications] = useState<ScheduledMedication[]>(INITIAL_MEDICATIONS);
   const [isMedAlarmOpen, setIsMedAlarmOpen] = useState(false);
-  const [medAlarmStrike, setMedAlarmStrike] = useState(1); // 1, 2, or 3
+  const [medAlarmStrike, setMedAlarmStrike] = useState(1);
   const [refillNotice, setRefillNotice] = useState<string | null>(null);
   const [medEscalationSent, setMedEscalationSent] = useState(false);
   const [showAddMedModal, setShowAddMedModal] = useState(false);
@@ -194,9 +194,9 @@ export default function App() {
     });
   }, []);
 
-  // 1-Minute Recurring Wellness Ping Timer (PAUSED during Night Guardian Mode!)
+  // 1-Minute Recurring Wellness Ping Timer (Only active when in dashboard and not night mode)
   useEffect(() => {
-    if (!autoCheckEnabled || isCheckInModalOpen || isNightMode) return;
+    if (currentPage !== 'dashboard' || !autoCheckEnabled || isCheckInModalOpen || isNightMode) return;
 
     const interval = setInterval(() => {
       setCheckInTimeRemaining(prev => {
@@ -209,7 +209,7 @@ export default function App() {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [autoCheckEnabled, isCheckInModalOpen, isNightMode]);
+  }, [currentPage, autoCheckEnabled, isCheckInModalOpen, isNightMode]);
 
   // Start Camera Stream
   const startCamera = async () => {
@@ -393,9 +393,7 @@ export default function App() {
     }
   };
 
-  // ==========================================
-  // MEDICATION ALARM & ADHERENCE LOGIC
-  // ==========================================
+  // Medication Alarms
   const triggerMedicationAlarm = () => {
     setIsMedAlarmOpen(true);
     setMedAlarmStrike(1);
@@ -404,7 +402,6 @@ export default function App() {
   };
 
   const handleConfirmMedTaken = () => {
-    // Decrement pill count and mark taken
     const updated = medications.map(med => {
       if (med.scheduledTime === '08:00 AM') {
         return {
@@ -427,7 +424,6 @@ export default function App() {
       setMedAlarmStrike(next);
       speakText(`Reminder ${next} of 3. ${profile.name}, please take your morning blood pressure medication with food.`);
     } else {
-      // Strike 3 missed -> Escalate to Family Member!
       setMedEscalationSent(true);
       speakText(`Critical Alert: 3 missed medication alarms. Dispatched urgent SMS alert to Sarah Vance.`);
     }
@@ -462,7 +458,7 @@ export default function App() {
     speakText(`Added ${newMed.name} to the daily schedule.`);
   };
 
-  // Speech Recognition Setup (Web Speech API)
+  // Speech Recognition Setup
   const toggleListening = () => {
     if (isListening) {
       setIsListening(false);
@@ -494,14 +490,48 @@ export default function App() {
     recognition.start();
   };
 
-  // Save Onboarding Profile
-  const handleSaveOnboarding = () => {
-    setProfile(tempProfile);
-    setShowOnboarding(false);
-    setOnboardingStep(1);
-    speakText(`Setup complete. SilverGuard is now armed and protecting ${tempProfile.name}.`);
-  };
+  // ==========================================
+  // PAGE ROUTING SWITCH
+  // ==========================================
 
+  // PAGE 1: WELCOME / LANDING PAGE
+  if (currentPage === 'welcome') {
+    return (
+      <WelcomePage
+        onGetStarted={() => setCurrentPage('onboarding')}
+        onLogin={() => setCurrentPage('auth')}
+        onQuickDemo={() => setCurrentPage('dashboard')}
+      />
+    );
+  }
+
+  // PAGE 2: AUTHENTICATION PAGE
+  if (currentPage === 'auth') {
+    return (
+      <AuthPage
+        onBack={() => setCurrentPage('welcome')}
+        onLoginSuccess={() => setCurrentPage('dashboard')}
+        onStartOnboarding={() => setCurrentPage('onboarding')}
+      />
+    );
+  }
+
+  // PAGE 3: FULL ONBOARDING WIZARD PAGE
+  if (currentPage === 'onboarding') {
+    return (
+      <OnboardingWizard
+        initialProfile={profile}
+        onComplete={(newProfile) => {
+          setProfile(newProfile);
+          setCurrentPage('dashboard');
+          speakText(`Setup complete. SilverGuard is now armed and protecting ${newProfile.name}.`);
+        }}
+        onCancel={() => setCurrentPage('welcome')}
+      />
+    );
+  }
+
+  // PAGE 4: MAIN GUARDIAN DASHBOARD
   return (
     <div className={`min-h-screen text-slate-100 flex flex-col transition-colors duration-500 ${
       isNightMode ? 'bg-black text-slate-200' : 'bg-slate-950 text-slate-100'
@@ -590,17 +620,23 @@ export default function App() {
               <span>Nano: {nanoProvider}</span>
             </div>
 
-            {/* Setup Wizard */}
+            {/* Re-run Onboarding / Setup Wizard */}
             <button
-              onClick={() => {
-                setTempProfile(profile);
-                setShowOnboarding(true);
-                setOnboardingStep(1);
-              }}
+              onClick={() => setCurrentPage('onboarding')}
               className="flex items-center space-x-1 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold"
             >
               <RefreshCw className="w-3 h-3 text-rose-400" />
               <span>Setup Wizard</span>
+            </button>
+
+            {/* Return to Home / Landing Page */}
+            <button
+              onClick={() => setCurrentPage('welcome')}
+              className="flex items-center space-x-1 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold"
+              title="Return to Welcome Landing Page"
+            >
+              <Home className="w-3.5 h-3.5 text-blue-400" />
+              <span className="hidden sm:inline">Landing</span>
             </button>
 
             {/* Offline Simulator Switch */}
@@ -728,9 +764,25 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* TAB 1: EMERGENCY FALL GUARDIAN                             */}
-        {/* ========================================================= */}
+        {/* Caregiver Identity Bar */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs">
+          <div className="flex items-center space-x-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span className="text-slate-400">Authenticated Caregiver:</span>
+            <strong className="text-white">{currentCaregiver}</strong>
+          </div>
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setCurrentPage('auth')}
+              className="text-slate-400 hover:text-white flex items-center space-x-1"
+            >
+              <LogOut className="w-3.5 h-3.5 text-rose-400" />
+              <span>Sign Out / Switch Account</span>
+            </button>
+          </div>
+        </div>
+
+        {/* TAB 1: EMERGENCY FALL GUARDIAN */}
         {activeTab === 'guardian' && (
           <div className="space-y-8">
             <div className={`border rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden transition-colors ${
@@ -921,9 +973,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* TAB 2: MEDICATIONS & NUTRITION GUARDIAN (NEW FEATURE)     */}
-        {/* ========================================================= */}
+        {/* TAB 2: MEDICATIONS & NUTRITION GUARDIAN */}
         {activeTab === 'meds' && (
           <div className="space-y-8">
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
@@ -937,7 +987,7 @@ export default function App() {
                       Medication & Nutrition Adherence Guardian
                     </h2>
                     <p className="text-xs text-slate-400">
-                      Timed voice alarms, food pairings, automated pill inventory decrementing, and 3-strike missed dose escalation to Sarah Vance.
+                      Timed voice alarms, food pairings, automated pill inventory decrementing, and 3-strike missed dose escalation.
                     </p>
                   </div>
                 </div>
@@ -1001,7 +1051,6 @@ export default function App() {
                         <p>{med.foodInstructions}</p>
                       </div>
 
-                      {/* Pill Inventory Counter */}
                       <div className="space-y-2 pt-2 border-t border-slate-800/80">
                         <div className="flex justify-between text-xs">
                           <span className="text-slate-400">Pill Supply Remaining:</span>
@@ -1016,7 +1065,6 @@ export default function App() {
                           />
                         </div>
 
-                        {/* Refill Button if Low */}
                         {isLowStock && (
                           <button
                             onClick={() => handleOrderRefill(med.name)}
@@ -1035,9 +1083,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* TAB 3: VISUAL CHECK-IN & POLICE CHAIN (SUGGESTION 1)       */}
-        {/* ========================================================= */}
+        {/* TAB 3: VISUAL CHECK-IN & POLICE CHAIN */}
         {activeTab === 'checkin' && (
           <div className="space-y-8">
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
@@ -1102,9 +1148,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* TAB 4: CCTV & CAREGIVER LIVE PORTAL (SUGGESTION 2)          */}
-        {/* ========================================================= */}
+        {/* TAB 4: CCTV & CAREGIVER LIVE PORTAL */}
         {activeTab === 'cctv' && (
           <div className="space-y-8">
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
@@ -1220,9 +1264,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* TAB 5: SCAM DEFENSE                                       */}
-        {/* ========================================================= */}
+        {/* TAB 5: SCAM DEFENSE */}
         {activeTab === 'scam' && (
           <div className="space-y-8">
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
@@ -1273,9 +1315,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* TAB 6: PROFILE & MEDICAL VAULT                            */}
-        {/* ========================================================= */}
+        {/* TAB 6: PROFILE & MEDICAL VAULT */}
         {activeTab === 'profile' && (
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
@@ -1284,15 +1324,11 @@ export default function App() {
                 <p className="text-xs text-slate-400">{profile.livingStatus} • Address: {profile.homeAddress}</p>
               </div>
               <button
-                onClick={() => {
-                  setTempProfile(profile);
-                  setShowOnboarding(true);
-                  setOnboardingStep(1);
-                }}
+                onClick={() => setCurrentPage('onboarding')}
                 className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center space-x-1.5"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                <span>Edit Profile / Re-Run Setup Wizard</span>
+                <span>Re-Run Setup Wizard</span>
               </button>
             </div>
 
@@ -1327,9 +1363,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ========================================================= */}
-        {/* TAB 7: ARCHITECTURE INSPECTOR                             */}
-        {/* ========================================================= */}
+        {/* TAB 7: ARCHITECTURE INSPECTOR */}
         {activeTab === 'inspector' && (
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
             <h2 className="text-2xl font-bold text-white">Hybrid Architecture Inspector</h2>
@@ -1351,9 +1385,7 @@ export default function App() {
         )}
       </main>
 
-      {/* ========================================================= */}
-      {/* MODAL: 8:00 AM MEDICATION & MEAL ALARM (NEW FEATURE)      */}
-      {/* ========================================================= */}
+      {/* MODAL: 8:00 AM MEDICATION & MEAL ALARM */}
       {isMedAlarmOpen && (
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-slate-900 border-2 border-indigo-500/80 rounded-3xl max-w-xl w-full p-6 sm:p-8 shadow-2xl relative text-center">
@@ -1383,7 +1415,6 @@ export default function App() {
               {profile.name}, time for morning medicine:
             </h3>
 
-            {/* Pills to take */}
             <div className="space-y-3 mb-6 text-left">
               <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 flex items-center justify-between">
                 <div>
@@ -1402,14 +1433,12 @@ export default function App() {
               </div>
             </div>
 
-            {/* Missed dose escalation message if strike 3 */}
             {medEscalationSent && (
               <div className="mb-6 p-4 rounded-xl bg-rose-950 border border-rose-500 text-rose-200 text-xs font-bold text-left animate-pulse">
                 🚨 MISSED DOSE ALERT: 3 reminders passed unacknowledged. Urgent alert SMS dispatched to daughter Sarah Vance (+1 555-234-5678).
               </div>
             )}
 
-            {/* Action Buttons */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
                 onClick={handleConfirmMedTaken}
@@ -1430,9 +1459,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ========================================================= */}
-      {/* MODAL: ADD PRESCRIPTION                                   */}
-      {/* ========================================================= */}
+      {/* MODAL: ADD PRESCRIPTION */}
       {showAddMedModal && (
         <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-slate-900 border-2 border-indigo-500/80 rounded-3xl max-w-md w-full p-6 shadow-2xl">
@@ -1495,283 +1522,6 @@ export default function App() {
                   Save Medication
                 </button>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ONBOARDING WIZARD MODAL */}
-      {showOnboarding && (
-        <div className="fixed inset-0 z-50 bg-black/95 backdrop-blur-lg flex items-center justify-center p-4">
-          <div className="bg-slate-900 border-2 border-rose-500/80 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
-              <div className="flex items-center space-x-2">
-                <ShieldAlert className="w-5 h-5 text-rose-500" />
-                <h3 className="text-lg font-bold text-white">SilverGuard Setup & Safety Assessment</h3>
-              </div>
-              <span className="text-xs font-mono text-slate-400">Step {onboardingStep} of 4</span>
-            </div>
-
-            {/* STEP 1: INSTALLER PERSONA & SENIOR IDENTITY */}
-            {onboardingStep === 1 && (
-              <div className="space-y-4">
-                <h4 className="text-xl font-bold text-white">Who is setting up this guardian device?</h4>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    onClick={() => setTempProfile({ ...tempProfile, installerPersona: 'CAREGIVER' })}
-                    className={`p-4 rounded-2xl border text-left transition-all ${
-                      tempProfile.installerPersona === 'CAREGIVER'
-                        ? 'bg-rose-950/60 border-rose-500 text-white'
-                        : 'bg-slate-800 border-slate-700 text-slate-300'
-                    }`}
-                  >
-                    <User className="w-6 h-6 text-rose-400 mb-1" />
-                    <strong className="block text-sm">Family Caregiver</strong>
-                    <span className="text-xs text-slate-400">Setting up for my parent</span>
-                  </button>
-
-                  <button
-                    onClick={() => setTempProfile({ ...tempProfile, installerPersona: 'SENIOR_SELF' })}
-                    className={`p-4 rounded-2xl border text-left transition-all ${
-                      tempProfile.installerPersona === 'SENIOR_SELF'
-                        ? 'bg-rose-950/60 border-rose-500 text-white'
-                        : 'bg-slate-800 border-slate-700 text-slate-300'
-                    }`}
-                  >
-                    <Heart className="w-6 h-6 text-emerald-400 mb-1" />
-                    <strong className="block text-sm">Senior (Self-Setup)</strong>
-                    <span className="text-xs text-slate-400">Setting up for myself</span>
-                  </button>
-                </div>
-
-                <div className="space-y-3 pt-2">
-                  <div>
-                    <label className="text-xs text-slate-400 font-semibold block mb-1">Senior's Full Name:</label>
-                    <input
-                      type="text"
-                      value={tempProfile.name}
-                      onChange={e => setTempProfile({ ...tempProfile, name: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="text-xs text-slate-400 font-semibold block mb-1">Age:</label>
-                      <input
-                        type="number"
-                        value={tempProfile.age}
-                        onChange={e => setTempProfile({ ...tempProfile, age: parseInt(e.target.value) || 75 })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-slate-400 font-semibold block mb-1">Key Lockbox Code (For EMS):</label>
-                      <input
-                        type="text"
-                        value={tempProfile.lockboxCode}
-                        placeholder="#4821"
-                        onChange={e => setTempProfile({ ...tempProfile, lockboxCode: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm font-mono text-emerald-400 font-bold"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="text-xs text-slate-400 font-semibold block mb-1">Home Address (Required for Police/911):</label>
-                    <input
-                      type="text"
-                      value={tempProfile.homeAddress}
-                      onChange={e => setTempProfile({ ...tempProfile, homeAddress: e.target.value })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 2: MOBILITY & FALL HISTORY */}
-            {onboardingStep === 2 && (
-              <div className="space-y-4">
-                <h4 className="text-xl font-bold text-white">Mobility & CDC Fall Assessment</h4>
-                <div>
-                  <label className="text-xs text-slate-400 font-semibold block mb-2">Does the senior use a walking aid?</label>
-                  <div className="grid grid-cols-4 gap-2">
-                    {(['NONE', 'CANE', 'WALKER', 'WHEELCHAIR'] as MobilityAid[]).map(aid => (
-                      <button
-                        key={aid}
-                        onClick={() => setTempProfile({ ...tempProfile, mobilityAid: aid })}
-                        className={`p-3 rounded-xl border text-center text-xs font-bold transition-all ${
-                          tempProfile.mobilityAid === aid
-                            ? 'bg-rose-600 text-white border-rose-500'
-                            : 'bg-slate-800 text-slate-300 border-slate-700'
-                        }`}
-                      >
-                        {aid}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-2">
-                  <label className="text-xs text-slate-400 font-semibold block mb-2">Has the senior fallen in the past 12 months?</label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <button
-                      onClick={() => setTempProfile({ ...tempProfile, hasFallenPastYear: true })}
-                      className={`p-3 rounded-xl border text-center text-xs font-bold transition-all ${
-                        tempProfile.hasFallenPastYear
-                          ? 'bg-rose-950 border-rose-500 text-rose-300'
-                          : 'bg-slate-800 border-slate-700 text-slate-300'
-                      }`}
-                    >
-                      ⚠️ YES (High Fall Risk)
-                    </button>
-                    <button
-                      onClick={() => setTempProfile({ ...tempProfile, hasFallenPastYear: false })}
-                      className={`p-3 rounded-xl border text-center text-xs font-bold transition-all ${
-                        !tempProfile.hasFallenPastYear
-                          ? 'bg-emerald-950 border-emerald-500 text-emerald-300'
-                          : 'bg-slate-800 border-slate-700 text-slate-300'
-                      }`}
-                    >
-                      NO PRIOR FALLS
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* STEP 3: BLOOD THINNERS & HIGH-RISK MEDS */}
-            {onboardingStep === 3 && (
-              <div className="space-y-4">
-                <h4 className="text-xl font-bold text-white">Critical Medication Protocol</h4>
-                <div className="p-4 rounded-2xl bg-rose-950/40 border border-rose-500/60 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <strong className="text-sm text-white block">Active on Blood Thinners / Anticoagulants?</strong>
-                      <span className="text-xs text-slate-300">Warfarin, Eliquis, Plavix, Xarelto, or daily Aspirin</span>
-                    </div>
-                    <button
-                      onClick={() => setTempProfile({ ...tempProfile, isAnticoagulant: !tempProfile.isAnticoagulant })}
-                      className={`w-12 h-6 rounded-full transition-colors relative ${
-                        tempProfile.isAnticoagulant ? 'bg-rose-600' : 'bg-slate-700'
-                      }`}
-                    >
-                      <span className={`w-4 h-4 rounded-full bg-white absolute top-1 transition-transform ${
-                        tempProfile.isAnticoagulant ? 'right-1' : 'left-1'
-                      }`} />
-                    </button>
-                  </div>
-
-                  {tempProfile.isAnticoagulant && (
-                    <input
-                      type="text"
-                      placeholder="Medication name (e.g. Warfarin 5mg daily)"
-                      value={tempProfile.anticoagulantName}
-                      onChange={e => setTempProfile({ ...tempProfile, anticoagulantName: e.target.value })}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* STEP 4: CONTACTS, SLEEP SCHEDULE & PLACEMENT */}
-            {onboardingStep === 4 && (
-              <div className="space-y-4">
-                <h4 className="text-xl font-bold text-white">Escalation & Night Guardian Schedule</h4>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-xs text-slate-400 font-semibold block mb-1">Caregiver Name & Phone:</label>
-                    <input
-                      type="text"
-                      value={tempProfile.emergencyContacts[0]?.phone || ''}
-                      placeholder="+1 (555) 234-5678"
-                      onChange={e => {
-                        const updated = [...tempProfile.emergencyContacts];
-                        updated[0] = { ...updated[0], phone: e.target.value };
-                        setTempProfile({ ...tempProfile, emergencyContacts: updated });
-                      }}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-slate-400 font-semibold block mb-1">Device Placement:</label>
-                    <select
-                      value={tempProfile.devicePlacement}
-                      onChange={e => setTempProfile({ ...tempProfile, devicePlacement: e.target.value as DevicePlacement })}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
-                    >
-                      <option value="BATHROOM_COUNTER">Bathroom Counter (Vanity)</option>
-                      <option value="BEDSIDE_NIGHTSTAND">Bedside Nightstand</option>
-                      <option value="LIVING_ROOM">Living Room Counter</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-blue-950/30 border border-blue-500/40">
-                  <label className="text-xs font-bold text-blue-300 block mb-2">
-                    🌙 Night Guardian (Sleep Shield) Scheduled Hours:
-                  </label>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <span className="text-slate-400 block mb-1">Bedtime (Popups Pause):</span>
-                      <input
-                        type="time"
-                        value={tempProfile.bedtimeStart}
-                        onChange={e => setTempProfile({ ...tempProfile, bedtimeStart: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white"
-                      />
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block mb-1">Wake Time (Morning Check):</span>
-                      <input
-                        type="time"
-                        value={tempProfile.bedtimeEnd}
-                        onChange={e => setTempProfile({ ...tempProfile, bedtimeEnd: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Modal Controls */}
-            <div className="flex justify-between items-center pt-6 border-t border-slate-800 mt-6">
-              {onboardingStep > 1 ? (
-                <button
-                  onClick={() => setOnboardingStep(onboardingStep - 1)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300"
-                >
-                  Back
-                </button>
-              ) : (
-                <button
-                  onClick={() => setShowOnboarding(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-400"
-                >
-                  Cancel
-                </button>
-              )}
-
-              {onboardingStep < 4 ? (
-                <button
-                  onClick={() => setOnboardingStep(onboardingStep + 1)}
-                  className="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center space-x-1"
-                >
-                  <span>Continue</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  onClick={handleSaveOnboarding}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center space-x-1 shadow-lg"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Save & Arm Guardian</span>
-                </button>
-              )}
             </div>
           </div>
         </div>
