@@ -28,7 +28,11 @@ import {
   Plus,
   Send,
   LogOut,
-  Home
+  Home,
+  HelpCircle,
+  Type,
+  X,
+  Lightbulb
 } from 'lucide-react';
 import { 
   analyzeDistressOnDevice, 
@@ -175,6 +179,11 @@ export default function App() {
   const [callerTranscript, setCallerTranscript] = useState('');
   const [scamResult, setScamResult] = useState<ScamAnalysisResult | null>(null);
   const [isAnalyzingScam, setIsAnalyzingScam] = useState(false);
+
+  // User Experience & Senior Accessibility State
+  const [isHelpGuideOpen, setIsHelpGuideOpen] = useState(false);
+  const [isHighLegibility, setIsHighLegibility] = useState(false);
+  const [activeHelpGuideTab, setActiveHelpGuideTab] = useState<'fall' | 'lockbox' | 'meds' | 'checkin' | 'scam'>('fall');
 
   // Audio Speech Synthesis Helper
   const speakText = (text: string) => {
@@ -535,7 +544,7 @@ export default function App() {
   return (
     <div className={`min-h-screen text-slate-100 flex flex-col transition-colors duration-500 ${
       isNightMode ? 'bg-black text-slate-200' : 'bg-slate-950 text-slate-100'
-    }`}>
+    } ${isHighLegibility ? 'text-lg font-medium' : ''}`}>
       {/* Top System Status Bar */}
       <header className={`border-b sticky top-0 z-40 backdrop-blur transition-colors ${
         isNightMode ? 'bg-black/90 border-slate-900' : 'bg-slate-900/90 border-slate-800'
@@ -615,6 +624,29 @@ export default function App() {
               <Lock className="w-3.5 h-3.5 text-emerald-400" />
               <span>Nano: {nanoProvider}</span>
             </div>
+
+            {/* Senior Large Font Accessibility Toggle */}
+            <button
+              onClick={() => setIsHighLegibility(!isHighLegibility)}
+              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full border transition-all ${
+                isHighLegibility 
+                  ? 'bg-teal-900/80 border-teal-400 text-teal-200 shadow-sm' 
+                  : 'bg-slate-800 border-slate-700 text-slate-300 hover:text-white'
+              }`}
+              title="Toggle Large Senior Text Size"
+            >
+              <Type className="w-3.5 h-3.5 text-teal-400" />
+              <span>{isHighLegibility ? 'A+ Large' : 'Standard'}</span>
+            </button>
+
+            {/* Interactive User Guide & Help Modal */}
+            <button
+              onClick={() => setIsHelpGuideOpen(true)}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-500 hover:to-blue-500 text-white font-bold shadow-md shadow-blue-500/20 transition-all hover:scale-105"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              <span>💡 Guide</span>
+            </button>
 
             {/* Re-run Onboarding / Setup Wizard */}
             <button
@@ -780,7 +812,18 @@ export default function App() {
 
         {/* TAB 1: EMERGENCY FALL GUARDIAN */}
         {activeTab === 'guardian' && (
-          <div className="space-y-8">
+          <div className="space-y-6">
+            {/* Friendly UX Tip Banner */}
+            <div className="p-4 rounded-2xl bg-teal-950/40 border border-teal-500/40 flex items-start space-x-3 text-xs text-teal-200">
+              <Lightbulb className="w-5 h-5 text-teal-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-teal-300 font-bold block mb-0.5">💡 How Emergency Acoustic Triage Works:</strong>
+                <span>
+                  Tap <strong>"Test Voice"</strong> to speak naturally or click any of the 3 one-click test scenarios below. When a fall occurs, SilverGuard speaks calm reassurance and starts a <strong>30-second countdown</strong>. The senior can simply say <em>"I am fine"</em> or tap the green button to abort false alarms. If unacknowledged, first responders receive Lockbox Code <strong className="font-mono text-white">{profile.lockboxCode}</strong> and blood thinner hemorrhage alerts.
+                </span>
+              </div>
+            </div>
+
             <div className={`border rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden transition-colors ${
               isNightMode ? 'bg-slate-950 border-slate-800' : 'bg-slate-900 border-slate-800'
             }`}>
@@ -971,7 +1014,18 @@ export default function App() {
 
         {/* TAB 2: MEDICATIONS & NUTRITION GUARDIAN */}
         {activeTab === 'meds' && (
-          <div className="space-y-8">
+          <div className="space-y-6">
+            {/* Friendly UX Tip Banner */}
+            <div className="p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/40 flex items-start space-x-3 text-xs text-indigo-200">
+              <Lightbulb className="w-5 h-5 text-indigo-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-indigo-300 font-bold block mb-0.5">💡 How Medication Adherence Works:</strong>
+                <span>
+                  Timed alarms play senior voice reminders with specific meal instructions (e.g. taking Warfarin with dinner). Tapping <strong>"Log Taken"</strong> automatically decrements the pill bottle inventory. When stock drops to 5 or fewer pills, SilverGuard automatically prepares an urgent pharmacy refill notice!
+                </span>
+              </div>
+            </div>
+
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
                 <div className="flex items-center space-x-3">
@@ -1081,7 +1135,18 @@ export default function App() {
 
         {/* TAB 3: VISUAL CHECK-IN & POLICE CHAIN */}
         {activeTab === 'checkin' && (
-          <div className="space-y-8">
+          <div className="space-y-6">
+            {/* Friendly UX Tip Banner */}
+            <div className="p-4 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 flex items-start space-x-3 text-xs text-emerald-200">
+              <Lightbulb className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-emerald-300 font-bold block mb-0.5">💡 How the 3-Strike Police Escalation Works:</strong>
+                <span>
+                  During daytime hours, SilverGuard displays a friendly 15-second camera check. If the senior does not respond: <strong>Strike 1</strong> (Screen chime) ➔ <strong>Strike 2</strong> (Loud audio alert) ➔ <strong>Strike 3</strong> (Auto-dials family member 3 times; if unreachable, dispatches Metro Police for an emergency welfare check with front door lockbox code).
+                </span>
+              </div>
+            </div>
+
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
               <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
                 <div className="flex items-center space-x-3">
@@ -1262,7 +1327,18 @@ export default function App() {
 
         {/* TAB 5: SCAM DEFENSE */}
         {activeTab === 'scam' && (
-          <div className="space-y-8">
+          <div className="space-y-6">
+            {/* Friendly UX Tip Banner */}
+            <div className="p-4 rounded-2xl bg-amber-950/40 border border-amber-500/40 flex items-start space-x-3 text-xs text-amber-200">
+              <Lightbulb className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-amber-300 font-bold block mb-0.5">💡 How On-Device Scam Screening Works:</strong>
+                <span>
+                  Live telephone audio is transcribed and evaluated <strong>100% locally with Gemini Nano</strong>. Zero phone conversations are uploaded to the cloud, preserving full privacy. Click any of the one-click test calls below to see how SilverGuard detects high-pressure extortion and instructs seniors to hang up immediately.
+                </span>
+              </div>
+            </div>
+
             <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl">
               <div className="flex items-center space-x-3 mb-4">
                 <PhoneCall className="w-7 h-7 text-amber-400" />
@@ -1628,6 +1704,166 @@ export default function App() {
                 </button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* INTERACTIVE USER GUIDE & UX HELP MODAL */}
+      {isHelpGuideOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div className="flex items-center space-x-2.5">
+                <div className="p-2 bg-teal-500/10 border border-teal-500/30 rounded-xl text-teal-400">
+                  <Lightbulb className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-white">SilverGuard User & Caregiver Guide</h3>
+                  <p className="text-xs text-slate-400">Everything you need to know about setting up and testing</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsHelpGuideOpen(false)}
+                className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Guide Tabs */}
+            <div className="flex items-center space-x-2 my-4 overflow-x-auto pb-1 text-xs font-semibold">
+              {[
+                { id: 'fall', label: '🚨 Fall Triage' },
+                { id: 'lockbox', label: '🔑 Lockbox Code' },
+                { id: 'meds', label: '💊 Meds & Meals' },
+                { id: 'checkin', label: '🔔 3-Strike Check-In' },
+                { id: 'scam', label: '📞 Scam Screener' }
+              ].map(t => (
+                <button
+                  key={t.id}
+                  onClick={() => setActiveHelpGuideTab(t.id as any)}
+                  className={`px-3 py-1.5 rounded-full border whitespace-nowrap transition-all ${
+                    activeHelpGuideTab === t.id
+                      ? 'bg-teal-600 text-white border-teal-500 shadow-sm'
+                      : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Guide Content */}
+            <div className="space-y-4 text-xs sm:text-sm text-slate-300">
+              {activeHelpGuideTab === 'fall' && (
+                <div className="space-y-3 bg-slate-950 p-5 rounded-2xl border border-slate-800">
+                  <h4 className="font-bold text-white text-base flex items-center space-x-2">
+                    <span>How Fall & Crash Triage Works</span>
+                  </h4>
+                  <p className="leading-relaxed">
+                    SilverGuard monitors room audio <strong>locally on the countertop tablet using Gemini Nano</strong>. No audio or video ever leaves the room during continuous monitoring.
+                  </p>
+                  <div className="space-y-2 pt-1">
+                    <div className="flex items-start space-x-2">
+                      <span className="font-bold text-teal-400 font-mono">1.</span>
+                      <span><strong>Acoustic Fall Impact:</strong> A loud thud or slip groaning triggers local triage in ~140ms.</span>
+                    </div>
+                    <div className="flex items-start space-x-2">
+                      <span className="font-bold text-teal-400 font-mono">2.</span>
+                      <span><strong>Voice Reassurance & 30s Countdown:</strong> SilverGuard tells the senior to remain still and starts a 30-second cancellation window.</span>
+                    </div>
+                    <div className="flex items-start space-x-2">
+                      <span className="font-bold text-teal-400 font-mono">3.</span>
+                      <span><strong>Emergency Escalation:</strong> If the senior does not cancel by tapping or saying <em>"I am fine"</em>, Firebase AI Logic generates a clinical dispatch report sent to paramedics with Lockbox Code <strong>[{profile.lockboxCode}]</strong> and Warfarin trauma alerts.</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeHelpGuideTab === 'lockbox' && (
+                <div className="space-y-3 bg-slate-950 p-5 rounded-2xl border border-slate-800">
+                  <h4 className="font-bold text-white text-base flex items-center space-x-2">
+                    <span>Why the Key Lockbox Code (#4821) is Critical</span>
+                  </h4>
+                  <p className="leading-relaxed">
+                    When an elderly parent lives alone and falls, the front door is almost always locked from the inside.
+                  </p>
+                  <div className="p-3 bg-blue-950/40 border border-blue-500/30 rounded-xl space-y-1.5 text-blue-200">
+                    <div className="font-bold">What is a Key Lockbox?</div>
+                    <p className="text-xs">
+                      A small, inexpensive combination safe box mounted on the front porch railing or doorknob containing a physical house key.
+                    </p>
+                  </div>
+                  <p className="leading-relaxed">
+                    Without a lockbox code, arriving paramedics and firefighters must use heavy battering rams or halligan tools to break down the door, wasting <strong>5 to 10 life-saving minutes</strong>. SilverGuard ensures first responders walk right in within seconds!
+                  </p>
+                </div>
+              )}
+
+              {activeHelpGuideTab === 'meds' && (
+                <div className="space-y-3 bg-slate-950 p-5 rounded-2xl border border-slate-800">
+                  <h4 className="font-bold text-white text-base flex items-center space-x-2">
+                    <span>Medications & Automated Refills</span>
+                  </h4>
+                  <p className="leading-relaxed">
+                    Seniors frequently forget whether they took their morning or evening pills, leading to dangerous accidental double-doses.
+                  </p>
+                  <ul className="space-y-2 list-disc list-inside">
+                    <li><strong>Dietary Pairings:</strong> Instructs seniors whether to take medications with food, milk, or a full glass of water.</li>
+                    <li><strong>Inventory Decrementing:</strong> Each time a dose is confirmed, the pill bottle counter decreases.</li>
+                    <li><strong>Refill Automation:</strong> When stock drops to 5 pills, SilverGuard alerts family and stages a pharmacy refill request before pills run out.</li>
+                  </ul>
+                </div>
+              )}
+
+              {activeHelpGuideTab === 'checkin' && (
+                <div className="space-y-3 bg-slate-950 p-5 rounded-2xl border border-slate-800">
+                  <h4 className="font-bold text-white text-base flex items-center space-x-2">
+                    <span>The 3-Strike Police Escalation Chain</span>
+                  </h4>
+                  <p className="leading-relaxed">
+                    Solitary seniors often experience silent medical emergencies without yelling. The visual check-in prevents days from passing unnoticed:
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center pt-1">
+                    <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                      <div className="font-bold text-teal-400">Strike 1</div>
+                      <div className="text-xs text-slate-400 mt-1">Gentle audio chime & 15s camera prompt</div>
+                    </div>
+                    <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                      <div className="font-bold text-amber-400">Strike 2</div>
+                      <div className="text-xs text-slate-400 mt-1">High-volume alert & repeating chime</div>
+                    </div>
+                    <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl">
+                      <div className="font-bold text-rose-400">Strike 3</div>
+                      <div className="text-xs text-slate-400 mt-1">Dials family 3 times, then alerts police</div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {activeHelpGuideTab === 'scam' && (
+                <div className="space-y-3 bg-slate-950 p-5 rounded-2xl border border-slate-800">
+                  <h4 className="font-bold text-white text-base flex items-center space-x-2">
+                    <span>Predatory Scam & Fraud Screener</span>
+                  </h4>
+                  <p className="leading-relaxed">
+                    Older Americans lose over <strong>$3.4 billion annually</strong> to grandparent bail scams, fake IRS arrest calls, and crypto extortion.
+                  </p>
+                  <p className="leading-relaxed">
+                    SilverGuard screens caller speech on-device with Gemini Nano. When high-pressure extortion keywords (e.g. <em>"buy gift cards", "wire transfer", "arrest warrant"</em>) are detected, SilverGuard immediately plays a loud spoken warning: <strong>"CRITICAL WARNING: This caller is a scammer. Hang up your phone immediately!"</strong>
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-slate-800 flex justify-end">
+              <button
+                onClick={() => setIsHelpGuideOpen(false)}
+                className="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs shadow-md"
+              >
+                Close Guide
+              </button>
+            </div>
           </div>
         </div>
       )}

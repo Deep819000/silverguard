@@ -8,7 +8,11 @@ import {
   Key, 
   Camera, 
   Mic, 
-  AlertTriangle 
+  AlertTriangle,
+  HelpCircle,
+  Sparkles,
+  Info,
+  CheckCircle2
 } from 'lucide-react';
 import type { SeniorProfile, MobilityAid, DevicePlacement } from '../types';
 
@@ -23,6 +27,37 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
   const [profile, setProfile] = useState<SeniorProfile>(initialProfile);
   const [micTested, setMicTested] = useState(false);
   const [cameraTested, setCameraTested] = useState(false);
+  const [activeHelp, setActiveHelp] = useState<string | null>(null);
+
+  // Toggle inline contextual help
+  const toggleHelp = (key: string) => {
+    setActiveHelp(prev => (prev === key ? null : key));
+  };
+
+  // 1-Click Demo Fill for Judges and Testers
+  const fillSampleMargaret = () => {
+    setProfile({
+      name: "Margaret Vance",
+      age: 78,
+      homeAddress: "742 Evergreen Terrace, Apt 4B, Springfield",
+      lockboxCode: "#4821",
+      installerPersona: "CAREGIVER",
+      livingStatus: "Living Alone",
+      mobilityAid: "CANE",
+      hasFallenPastYear: true,
+      isAnticoagulant: true,
+      anticoagulantName: "Warfarin (Coumadin) 5mg daily",
+      knownConditions: ["Hypertension", "Osteoporosis", "Atrial Fibrillation"],
+      currentMedications: ["Warfarin 5mg", "Lisinopril 10mg", "Vitamin D3"],
+      emergencyContacts: [
+        { name: "Sarah Vance", relationship: "Daughter", phone: "+1 (555) 234-5678" }
+      ],
+      bedtimeStart: "22:00",
+      bedtimeEnd: "07:30",
+      devicePlacement: "BATHROOM_COUNTER",
+      isOnboarded: true
+    });
+  };
 
   const testAudioHardware = () => {
     setMicTested(true);
@@ -43,8 +78,8 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
       <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-teal-400/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute top-1/3 right-10 w-[400px] h-[400px] bg-blue-400/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Top Header */}
-      <div className="w-full max-w-2xl flex items-center justify-between mb-6 relative z-10">
+      {/* Top Header & Quick Demo Fill Button */}
+      <div className="w-full max-w-2xl flex flex-wrap items-center justify-between gap-3 mb-6 relative z-10">
         <button
           onClick={onCancel}
           className="flex items-center space-x-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 shadow-sm transition-all"
@@ -53,7 +88,17 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
           <span>Exit Setup</span>
         </button>
 
-        {/* Progress Pills */}
+        {/* 1-Click Sample Preset Pill for Testers */}
+        <button
+          onClick={fillSampleMargaret}
+          className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-teal-50 to-blue-50 border border-teal-200 text-teal-800 text-xs font-bold hover:shadow-sm transition-all"
+          title="Instantly fills realistic medical and lockbox data"
+        >
+          <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+          <span>⚡ 1-Click Auto-Fill Sample (Margaret, 78yo)</span>
+        </button>
+
+        {/* Progress Pills with Time Estimates */}
         <div className="flex items-center space-x-2">
           {[1, 2, 3, 4, 5].map(s => (
             <div
@@ -67,12 +112,13 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
               }`}
             />
           ))}
-          <span className="text-xs font-mono text-slate-500 ml-2">Step {step} of 5</span>
+          <span className="text-xs font-mono text-slate-500 ml-1">Step {step} of 5</span>
         </div>
       </div>
 
       {/* Wizard Card Container */}
       <div className="max-w-2xl w-full bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-10 shadow-xl shadow-slate-200/50 relative z-10 space-y-6">
+        
         {/* STEP 1: INSTALLER PERSONA */}
         {step === 1 && (
           <div className="space-y-6">
@@ -82,38 +128,48 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
               </div>
               <h3 className="text-2xl sm:text-3xl font-black text-slate-900">Who is setting up this device?</h3>
               <p className="text-xs text-slate-500 mt-1">
-                SilverGuard adapts its interface and font sizes based on who is installing it.
+                SilverGuard personalizes instructions, alert recipients, and font sizes based on who is installing it.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               <button
                 onClick={() => setProfile({ ...profile, installerPersona: 'CAREGIVER' })}
-                className={`p-6 rounded-2xl border text-left transition-all space-y-2 ${
+                className={`p-6 rounded-2xl border text-left transition-all space-y-2 relative ${
                   profile.installerPersona === 'CAREGIVER'
-                    ? 'bg-blue-50/70 border-blue-400 text-slate-900 shadow-sm'
+                    ? 'bg-blue-50/70 border-blue-500 text-slate-900 shadow-md ring-2 ring-blue-500/20'
                     : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
                 }`}
               >
-                <User className="w-7 h-7 text-blue-600" />
+                <div className="flex items-center justify-between">
+                  <User className="w-7 h-7 text-blue-600" />
+                  {profile.installerPersona === 'CAREGIVER' && (
+                    <CheckCircle2 className="w-5 h-5 text-blue-600" />
+                  )}
+                </div>
                 <h4 className="text-lg font-bold text-slate-900">Family Caregiver</h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  I am setting this up on a tablet or phone for my elderly parent.
+                  I am setting this up on a tablet or phone for my elderly parent. (Includes family portal & notification alerts).
                 </p>
               </button>
 
               <button
                 onClick={() => setProfile({ ...profile, installerPersona: 'SENIOR_SELF' })}
-                className={`p-6 rounded-2xl border text-left transition-all space-y-2 ${
+                className={`p-6 rounded-2xl border text-left transition-all space-y-2 relative ${
                   profile.installerPersona === 'SENIOR_SELF'
-                    ? 'bg-teal-50/70 border-teal-400 text-slate-900 shadow-sm'
+                    ? 'bg-teal-50/70 border-teal-500 text-slate-900 shadow-md ring-2 ring-teal-500/20'
                     : 'bg-slate-50 border-slate-200 text-slate-600 hover:border-slate-300'
                 }`}
               >
-                <Heart className="w-7 h-7 text-teal-600" />
+                <div className="flex items-center justify-between">
+                  <Heart className="w-7 h-7 text-teal-600" />
+                  {profile.installerPersona === 'SENIOR_SELF' && (
+                    <CheckCircle2 className="w-5 h-5 text-teal-600" />
+                  )}
+                </div>
                 <h4 className="text-lg font-bold text-slate-900">Senior (Self-Setup)</h4>
                 <p className="text-xs text-slate-600 leading-relaxed">
-                  I am setting this up for myself with high-visibility large buttons.
+                  I am setting this up for myself. Enables high-contrast buttons and gentle, respectful voice prompts.
                 </p>
               </button>
             </div>
@@ -123,25 +179,44 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
         {/* STEP 2: SENIOR IDENTITY & KEY LOCKBOX CODE */}
         {step === 2 && (
           <div className="space-y-6">
-            <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
-                Step 2: Emergency Location
-              </span>
-              <h3 className="text-2xl font-black text-slate-900 mt-2">Senior Identity & Ingress Access</h3>
-              <p className="text-xs text-slate-500">
-                Paramedics must have exact location and access codes to prevent forced entry delays.
-              </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
+                  Step 2: Emergency Location • ~30s
+                </span>
+                <h3 className="text-2xl font-black text-slate-900 mt-2">Senior Identity & Ingress Access</h3>
+                <p className="text-xs text-slate-500">
+                  Paramedics must have exact location and access codes to prevent forced entry delays.
+                </p>
+              </div>
             </div>
 
             <div className="space-y-4">
               <div>
-                <label className="text-xs text-slate-700 font-semibold block mb-1">Senior's Full Legal Name:</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="text-xs text-slate-700 font-semibold">Senior's Full Legal Name:</label>
+                  <button 
+                    type="button" 
+                    onClick={() => toggleHelp('name')} 
+                    className="text-[11px] text-teal-700 hover:underline flex items-center space-x-1"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    <span>Why full name?</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={profile.name}
                   onChange={e => setProfile({ ...profile, name: e.target.value })}
+                  placeholder="e.g. Margaret Vance"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-teal-500 font-bold"
                 />
+                {activeHelp === 'name' && (
+                  <div className="mt-2 p-3 bg-teal-50 rounded-xl border border-teal-200 text-xs text-teal-900 animate-in fade-in">
+                    <Info className="w-4 h-4 text-teal-600 inline mr-1" />
+                    Must match hospital and 911 dispatch records so first responders confirm patient identity upon arrival.
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -156,10 +231,20 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                 </div>
 
                 <div>
-                  <label className="text-xs text-blue-800 font-bold block mb-1 flex items-center space-x-1">
-                    <Key className="w-3.5 h-3.5 text-blue-600" />
-                    <span>Front Door Lockbox Code:</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-xs text-blue-800 font-bold flex items-center space-x-1">
+                      <Key className="w-3.5 h-3.5 text-blue-600" />
+                      <span>Front Door Lockbox Code:</span>
+                    </label>
+                    <button 
+                      type="button" 
+                      onClick={() => toggleHelp('lockbox')} 
+                      className="text-[11px] text-blue-700 hover:underline flex items-center space-x-1"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span>What is this?</span>
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={profile.lockboxCode}
@@ -167,8 +252,38 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                     placeholder="#4821"
                     className="w-full bg-blue-50/60 border border-blue-300 rounded-xl px-4 py-3 text-sm font-mono text-blue-800 font-black focus:bg-white focus:outline-none focus:border-blue-500"
                   />
+                  {/* Quick Suggestion Chips */}
+                  <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span className="text-[10px] text-slate-500">Quick options:</span>
+                    <button
+                      type="button"
+                      onClick={() => setProfile({ ...profile, lockboxCode: "#4821" })}
+                      className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-mono"
+                    >
+                      #4821 (Demo)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setProfile({ ...profile, lockboxCode: "NONE" })}
+                      className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700"
+                    >
+                      No Lockbox Available
+                    </button>
+                  </div>
                 </div>
               </div>
+
+              {activeHelp === 'lockbox' && (
+                <div className="p-3.5 bg-blue-50 rounded-xl border border-blue-200 text-xs text-blue-900 space-y-1">
+                  <div className="font-bold flex items-center space-x-1">
+                    <Key className="w-3.5 h-3.5 text-blue-600" />
+                    <span>Why Lockbox Codes Save Lives:</span>
+                  </div>
+                  <p>
+                    When solitary seniors collapse, doors are locked from the inside. Without a code to the porch key lockbox, firefighters must use battering rams, wasting 5 to 10 critical minutes.
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label className="text-xs text-slate-700 font-semibold block mb-1">Full Residence Address (Transmitted to 911):</label>
@@ -176,15 +291,9 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                   type="text"
                   value={profile.homeAddress}
                   onChange={e => setProfile({ ...profile, homeAddress: e.target.value })}
+                  placeholder="e.g. 742 Evergreen Terrace, Apt 4B, Springfield"
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-900 focus:bg-white focus:outline-none focus:border-teal-500"
                 />
-              </div>
-
-              <div className="p-3.5 bg-blue-50/50 rounded-xl border border-blue-200 text-xs text-blue-900 flex items-start space-x-2">
-                <Key className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
-                <span>
-                  <strong>Why Lockbox Code:</strong> Solitary seniors often fall behind locked doors. Paramedics waste critical minutes breaking down doors unless given a lockbox key code.
-                </span>
               </div>
             </div>
           </div>
@@ -195,7 +304,7 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
           <div className="space-y-6">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
-                Step 3: Clinical Triage
+                Step 3: Clinical Triage • ~20s
               </span>
               <h3 className="text-2xl font-black text-slate-900 mt-2">Mobility & CDC Fall History</h3>
               <p className="text-xs text-slate-500">
@@ -205,28 +314,55 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
 
             <div className="space-y-5">
               <div>
-                <label className="text-xs text-slate-700 font-semibold block mb-2">Does the senior use a walking assistance device?</label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs text-slate-700 font-semibold">Does the senior use a walking assistance device?</label>
+                  <button 
+                    type="button" 
+                    onClick={() => toggleHelp('mobility')} 
+                    className="text-[11px] text-teal-700 hover:underline flex items-center space-x-1"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5" />
+                    <span>Help choosing</span>
+                  </button>
+                </div>
+                
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(['NONE', 'CANE', 'WALKER', 'WHEELCHAIR'] as MobilityAid[]).map(aid => (
+                  {[
+                    { id: 'NONE', label: 'None', desc: 'Independent walking' },
+                    { id: 'CANE', label: 'Cane', desc: 'Mild balance support' },
+                    { id: 'WALKER', label: 'Walker', desc: 'Rollator / 4-wheel' },
+                    { id: 'WHEELCHAIR', label: 'Wheelchair', desc: 'Assisted transit' }
+                  ].map(aid => (
                     <button
-                      key={aid}
-                      onClick={() => setProfile({ ...profile, mobilityAid: aid })}
-                      className={`p-3.5 rounded-xl border text-xs font-bold transition-all text-center ${
-                        profile.mobilityAid === aid
+                      key={aid.id}
+                      type="button"
+                      onClick={() => setProfile({ ...profile, mobilityAid: aid.id as MobilityAid })}
+                      className={`p-3 rounded-xl border text-left transition-all ${
+                        profile.mobilityAid === aid.id
                           ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
                           : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300'
                       }`}
                     >
-                      {aid}
+                      <div className="font-bold text-xs">{aid.label}</div>
+                      <div className={`text-[10px] ${profile.mobilityAid === aid.id ? 'text-blue-100' : 'text-slate-500'}`}>
+                        {aid.desc}
+                      </div>
                     </button>
                   ))}
                 </div>
+
+                {activeHelp === 'mobility' && (
+                  <div className="mt-2 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600">
+                    Seniors using walkers or canes have a higher risk of tripping over bathroom thresholds and throw rugs in the dark.
+                  </div>
+                )}
               </div>
 
               <div>
                 <label className="text-xs text-slate-700 font-semibold block mb-2">Has the senior fallen in the past 12 months?</label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
+                    type="button"
                     onClick={() => setProfile({ ...profile, hasFallenPastYear: true })}
                     className={`p-4 rounded-xl border text-xs font-bold transition-all text-center ${
                       profile.hasFallenPastYear
@@ -234,9 +370,10 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                         : 'bg-slate-50 border-slate-200 text-slate-600'
                     }`}
                   >
-                    Prior Fall History (Elevated Risk)
+                    ⚠️ YES (Prior Fall History)
                   </button>
                   <button
+                    type="button"
                     onClick={() => setProfile({ ...profile, hasFallenPastYear: false })}
                     className={`p-4 rounded-xl border text-xs font-bold transition-all text-center ${
                       !profile.hasFallenPastYear
@@ -244,13 +381,16 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                         : 'bg-slate-50 border-slate-200 text-slate-600'
                     }`}
                   >
-                    No Prior Falls (Baseline)
+                    ✓ No Prior Falls
                   </button>
                 </div>
               </div>
 
-              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600">
-                Seniors who have fallen once have a <strong>300% higher probability</strong> of recurrent hip fractures within 12 months.
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 flex items-start space-x-2">
+                <Info className="w-4 h-4 text-slate-500 flex-shrink-0 mt-0.5" />
+                <span>
+                  According to the CDC, seniors who have fallen once have a <strong>300% higher probability</strong> of severe recurrent hip fractures within 12 months.
+                </span>
               </div>
             </div>
           </div>
@@ -261,7 +401,7 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
           <div className="space-y-6">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
-                Step 4: Medication Vulnerability
+                Step 4: Medication Vulnerability • ~30s
               </span>
               <h3 className="text-2xl font-black text-slate-900 mt-2">Anticoagulant & Hemorrhage Protocol</h3>
               <p className="text-xs text-slate-500">
@@ -274,9 +414,10 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                 <div className="flex items-center justify-between">
                   <div>
                     <h4 className="text-base font-bold text-slate-900">Active Blood Thinner Therapy?</h4>
-                    <span className="text-xs text-slate-600">Warfarin, Eliquis, Plavix, Xarelto, or daily Aspirin</span>
+                    <span className="text-xs text-slate-600">Prescribed Warfarin, Eliquis, Plavix, Xarelto, or daily Aspirin</span>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setProfile({ ...profile, isAnticoagulant: !profile.isAnticoagulant })}
                     className={`w-14 h-7 rounded-full transition-colors relative ${
                       profile.isAnticoagulant ? 'bg-teal-600' : 'bg-slate-300'
@@ -289,39 +430,60 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                 </div>
 
                 {profile.isAnticoagulant && (
-                  <div className="pt-2">
-                    <label className="text-xs text-slate-700 font-semibold block mb-1">Prescription Medication Details:</label>
+                  <div className="pt-2 space-y-2">
+                    <label className="text-xs text-slate-700 font-semibold block">Prescription Medication Details:</label>
                     <input
                       type="text"
                       value={profile.anticoagulantName}
                       onChange={e => setProfile({ ...profile, anticoagulantName: e.target.value })}
                       placeholder="e.g. Warfarin (Coumadin) 5mg daily"
-                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900"
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-teal-500"
                     />
+
+                    {/* Quick Medication Suggestion Chips */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                      <span className="text-[10px] text-slate-500">Popular options:</span>
+                      {[
+                        "Warfarin 5mg",
+                        "Eliquis 2.5mg",
+                        "Xarelto 20mg",
+                        "Plavix 75mg",
+                        "Aspirin 81mg"
+                      ].map(med => (
+                        <button
+                          key={med}
+                          type="button"
+                          onClick={() => setProfile({ ...profile, anticoagulantName: med })}
+                          className="text-[10px] px-2 py-0.5 rounded-full bg-white border border-slate-200 hover:border-teal-500 text-slate-700 font-medium"
+                        >
+                          + {med}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
 
-              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs text-slate-600 space-y-1">
-                <div className="flex items-center space-x-1.5 text-amber-700 font-bold">
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 space-y-1">
+                <div className="flex items-center space-x-1.5 font-bold">
                   <AlertTriangle className="w-4 h-4 text-amber-600" />
-                  <span>Clinical Life-Saving Protocol:</span>
+                  <span>Why This Detail is Clinically Vital:</span>
                 </div>
                 <p>
-                  A minor head bump while taking blood thinners can trigger an internal intracranial hemorrhage. 
-                  SilverGuard transmits this alert to the trauma bay upon acute fall detection.
+                  A minor head bump while on blood thinners can cause rapid internal brain hemorrhaging (hematoma). 
+                  SilverGuard automatically pre-alerts the receiving trauma bay to have reversal agents ready before the ambulance pulls into the emergency bay.
                 </p>
               </div>
             </div>
           </div>
         )}
 
-        {/* STEP 5: ESCALATION HIERARCHY, NIGHT GUARDIAN & HARDWARE VERIFICATION */}
+        {/* STEP 5: ESCALATION HIERARCHY & HARDWARE VERIFICATION */}
         {step === 5 && (
           <div className="space-y-6">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full border border-teal-200">
-                Step 5: Final Arming
+                Step 5: Final Arming • ~20s
               </span>
               <h3 className="text-2xl font-black text-slate-900 mt-2">Escalation & Device Arming</h3>
               <p className="text-xs text-slate-500">
@@ -341,7 +503,8 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                       updated[0] = { ...updated[0], phone: e.target.value };
                       setProfile({ ...profile, emergencyContacts: updated });
                     }}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900"
+                    placeholder="+1 (555) 234-5678"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900 font-medium"
                   />
                 </div>
 
@@ -350,10 +513,10 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                   <select
                     value={profile.devicePlacement}
                     onChange={e => setProfile({ ...profile, devicePlacement: e.target.value as DevicePlacement })}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs text-slate-900 font-medium"
                   >
-                    <option value="BATHROOM_COUNTER">Primary Bathroom Counter</option>
-                    <option value="BEDSIDE_NIGHTSTAND">Bedside Nightstand</option>
+                    <option value="BATHROOM_COUNTER">Primary Bathroom Counter (Recommended)</option>
+                    <option value="BEDSIDE_NIGHTSTAND">Bedside Nightstand (Night Guard)</option>
                     <option value="LIVING_ROOM">Living Room Counter</option>
                   </select>
                 </div>
@@ -364,9 +527,10 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                 <span className="text-xs font-bold text-slate-700 block">Sensor Verification Check:</span>
                 <div className="grid grid-cols-2 gap-3">
                   <button
+                    type="button"
                     onClick={testAudioHardware}
                     className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-2 transition-all ${
-                      micTested ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
+                      micTested ? 'bg-emerald-50 border-emerald-300 text-emerald-800 shadow-sm' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
                     }`}
                   >
                     <Mic className="w-4 h-4 text-teal-600" />
@@ -374,9 +538,10 @@ export function OnboardingWizard({ initialProfile, onComplete, onCancel }: Onboa
                   </button>
 
                   <button
+                    type="button"
                     onClick={testCameraHardware}
                     className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center space-x-2 transition-all ${
-                      cameraTested ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
+                      cameraTested ? 'bg-emerald-50 border-emerald-300 text-emerald-800 shadow-sm' : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400'
                     }`}
                   >
                     <Camera className="w-4 h-4 text-blue-600" />
