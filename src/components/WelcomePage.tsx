@@ -1,5 +1,4 @@
 import { 
-  ShieldAlert, 
   ArrowRight, 
   CheckCircle2, 
   Lock, 
@@ -29,9 +28,11 @@ export function WelcomePage({ onGetStarted, onLogin, onQuickDemo }: WelcomePageP
       <header className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur sticky top-0 z-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="p-2 bg-rose-500/10 border border-rose-500/30 rounded-xl">
-              <ShieldAlert className="w-5 h-5 text-rose-500 animate-pulse" />
-            </div>
+            <img 
+              src="/app-icon.jpg" 
+              alt="SilverGuard App Icon" 
+              className="w-9 h-9 rounded-xl shadow-md border border-slate-700/60 object-cover" 
+            />
             <div className="flex items-center space-x-2">
               <span className="text-lg font-bold tracking-tight text-white">SilverGuard</span>
               <span className="hidden sm:inline-block px-2 py-0.5 text-[10px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 rounded-full tracking-wide uppercase">

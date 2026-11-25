@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { 
-  ShieldAlert, 
   ArrowLeft, 
   User, 
   Sparkles, 
@@ -43,9 +42,11 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
       <div className="max-w-md w-full relative z-10">
         {/* Header Icon */}
         <div className="text-center mb-8">
-          <div className="p-3 w-fit mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-500 mb-3 shadow-lg">
-            <ShieldAlert className="w-8 h-8 animate-pulse" />
-          </div>
+          <img 
+            src="/app-icon.jpg" 
+            alt="SilverGuard Logo" 
+            className="w-16 h-16 rounded-2xl mx-auto shadow-2xl border border-slate-700/60 object-cover mb-4" 
+          />
           <h2 className="text-3xl font-black text-white">Sign In to SilverGuard</h2>
           <p className="text-xs text-slate-400 mt-1">
             Caregiver Remote Monitoring & Senior Emergency System

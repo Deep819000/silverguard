@@ -542,15 +542,11 @@ export default function App() {
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center space-x-3">
-            <div className={`p-2.5 rounded-2xl flex items-center justify-center transition-all ${
-              isNightMode ? 'bg-blue-500/10 border border-blue-500/30' : 'bg-rose-500/10 border border-rose-500/30'
-            }`}>
-              {isNightMode ? (
-                <Moon className="w-7 h-7 text-blue-400 animate-pulse" />
-              ) : (
-                <ShieldAlert className="w-7 h-7 text-rose-500 animate-pulse" />
-              )}
-            </div>
+            <img 
+              src="/app-icon.jpg" 
+              alt="SilverGuard App Icon" 
+              className="w-11 h-11 rounded-2xl shadow-lg border border-slate-700/60 object-cover" 
+            />
             <div>
               <div className="flex items-center space-x-2">
                 <h1 className="text-xl font-bold tracking-tight text-white">SilverGuard</h1>

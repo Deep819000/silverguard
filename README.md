@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/silverguard-branding.png" alt="SilverGuard Banner" width="750" />
+</p>
+
 # 🛡️ SilverGuard: The Privacy-First Senior Crisis & Ambient Care Guardian
 
 > Built for the **Google Firebase #BuildHybridAI 2026 Hackathon**  
