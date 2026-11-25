@@ -553,9 +553,9 @@ export default function App() {
                 <span className={`px-2 py-0.5 text-xs font-semibold rounded-full border ${
                   isNightMode 
                     ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' 
-                    : 'bg-rose-500/20 text-rose-300 border-rose-500/40'
+                    : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                 }`}>
-                  {isNightMode ? '🌙 Night Guardian' : '☀️ Day Guardian'}
+                  {isNightMode ? '🌙 Night Guardian' : '☀️ Day Guardian • Safe'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -657,17 +657,17 @@ export default function App() {
           <button
             onClick={() => setActiveTab('guardian')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'guardian' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'guardian' ? 'border-teal-400 text-teal-300 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <ShieldAlert className="w-4 h-4" />
+            <ShieldAlert className="w-4 h-4 text-teal-400" />
             <span>Emergency Fall Guardian</span>
           </button>
 
           <button
             onClick={() => setActiveTab('meds')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'meds' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'meds' ? 'border-teal-400 text-teal-300 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <Pill className="w-4 h-4 text-indigo-400" />
@@ -677,7 +677,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('checkin')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'checkin' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'checkin' ? 'border-teal-400 text-teal-300 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <Camera className="w-4 h-4 text-emerald-400" />
@@ -687,7 +687,7 @@ export default function App() {
           <button
             onClick={() => setActiveTab('cctv')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'cctv' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'cctv' ? 'border-teal-400 text-teal-300 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
             <Video className="w-4 h-4 text-blue-400" />
@@ -697,30 +697,30 @@ export default function App() {
           <button
             onClick={() => setActiveTab('scam')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'scam' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'scam' ? 'border-teal-400 text-teal-300 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <PhoneCall className="w-4 h-4" />
+            <PhoneCall className="w-4 h-4 text-blue-400" />
             <span>Scam Defense</span>
           </button>
 
           <button
             onClick={() => setActiveTab('profile')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'profile' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'profile' ? 'border-teal-400 text-teal-300 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <User className="w-4 h-4" />
+            <User className="w-4 h-4 text-indigo-400" />
             <span>Medical Vault & Lockbox</span>
           </button>
 
           <button
             onClick={() => setActiveTab('inspector')}
             className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'inspector' ? 'border-rose-500 text-rose-400' : 'border-transparent text-slate-400 hover:text-slate-200'
+              activeTab === 'inspector' ? 'border-teal-400 text-teal-300 font-bold' : 'border-transparent text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Code2 className="w-4 h-4" />
+            <Code2 className="w-4 h-4 text-emerald-400" />
             <span>Architecture Inspector</span>
           </button>
         </div>
@@ -808,8 +808,8 @@ export default function App() {
                     onClick={toggleListening}
                     className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-300 shadow-xl ${
                       isListening 
-                        ? 'bg-rose-600 text-white animate-bounce ring-4 ring-rose-400/50' 
-                        : 'bg-slate-800 hover:bg-slate-700 text-rose-400 border-2 border-rose-500/40 hover:scale-105'
+                        ? 'bg-teal-600 text-white animate-pulse ring-4 ring-teal-400/50' 
+                        : 'bg-slate-800 hover:bg-slate-700 text-teal-400 border-2 border-teal-500/40 hover:scale-105'
                     }`}
                   >
                     {isListening ? <Mic className="w-9 h-9" /> : <MicOff className="w-9 h-9" />}
