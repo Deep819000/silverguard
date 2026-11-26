@@ -139,7 +139,7 @@ export async function analyzeDistressOnDevice(
   // Check if Chrome Prompt API is enabled for enhanced on-device generation
   try {
     // @ts-expect-error - Chrome Built-in Prompt API
-    if (window.ai && window.ai.languageModel && severity !== 'FALSE_ALARM') {
+    if (typeof window !== 'undefined' && window.ai && window.ai.languageModel && severity !== 'FALSE_ALARM') {
       // @ts-expect-error - Prompt API creation
       const session = await window.ai.languageModel.create({
         systemPrompt: "You are SilverGuard, an on-device emergency assistant for seniors. Provide a 1-sentence calm voice response."
