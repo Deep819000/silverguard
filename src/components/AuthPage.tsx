@@ -5,7 +5,8 @@ import {
   Sparkles, 
   CheckCircle2, 
   Heart,
-  ArrowRight
+  ArrowRight,
+  Volume2
 } from 'lucide-react';
 
 interface AuthPageProps {
@@ -19,6 +20,15 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
   const [email, setEmail] = useState('sarah.vance@example.com');
   const [password, setPassword] = useState('••••••••••••');
   const [seniorPin, setSeniorPin] = useState('4821');
+
+  const speak = (text: string) => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +62,15 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
           <p className="text-xs text-slate-500 mt-1">
             Caregiver Remote Monitoring & Senior Ambient Care System
           </p>
+          <div className="mt-2">
+            <button
+              onClick={() => speak("Sign in to SilverGuard. Hackathon judges can use the 1-click quick access button to log in instantly.")}
+              className="inline-flex items-center space-x-1 text-[11px] text-teal-700 hover:underline"
+            >
+              <Volume2 className="w-3.5 h-3.5" />
+              <span>Listen to page guidance</span>
+            </button>
+          </div>
         </div>
 
         {/* Auth Card */}
@@ -87,18 +106,28 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
           <div className="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 text-left space-y-2">
             <div className="flex items-center space-x-1.5 text-blue-800 font-bold text-xs">
               <Sparkles className="w-3.5 h-3.5 text-blue-600" />
-              <span>Hackathon Judge Quick Access:</span>
+              <span>Hackathon Judge 1-Click Access:</span>
             </div>
             <p className="text-xs text-slate-600">
-              Skip credential entry and jump straight into the caregiver dashboard.
+              Skip credential entry and jump straight into the full guardian application.
             </p>
-            <button
-              onClick={() => onLoginSuccess('CAREGIVER')}
-              className="w-full py-2.5 px-3 bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-500 hover:to-blue-500 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 transition-all"
-            >
-              <span>Instant Login as Sarah Vance (Caregiver)</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            {authRole === 'CAREGIVER' ? (
+              <button
+                onClick={() => onLoginSuccess('CAREGIVER')}
+                className="w-full py-2.5 px-3 bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-500 hover:to-blue-500 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 transition-all"
+              >
+                <span>Instant Login as Sarah Vance (Caregiver)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            ) : (
+              <button
+                onClick={() => onLoginSuccess('SENIOR')}
+                className="w-full py-2.5 px-3 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 transition-all"
+              >
+                <span>Instant Login as Margaret Vance (PIN 4821)</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
           <div className="relative flex py-1 items-center">
@@ -112,9 +141,18 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
             {authRole === 'CAREGIVER' ? (
               <>
                 <div>
-                  <label className="text-xs text-slate-700 font-semibold block mb-1">
-                    Caregiver Email (Firebase Auth):
-                  </label>
+                  <div className="flex justify-between items-center mb-1">
+                    <label className="text-xs text-slate-700 font-semibold">
+                      Caregiver Email (Firebase Auth):
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setEmail('sarah.vance@example.com')}
+                      className="text-[10px] text-teal-700 hover:underline"
+                    >
+                      Autofill Sample
+                    </button>
+                  </div>
                   <input
                     type="email"
                     value={email}
@@ -139,9 +177,18 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
               </>
             ) : (
               <div>
-                <label className="text-xs text-slate-700 font-semibold block mb-1">
-                  Senior Device Key PIN (Lockbox / Guardian Code):
-                </label>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="text-xs text-slate-700 font-semibold">
+                    Senior Quick Key PIN (Lockbox Code):
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setSeniorPin('4821')}
+                    className="text-[10px] text-teal-700 hover:underline"
+                  >
+                    Use Sample 4821
+                  </button>
+                </div>
                 <input
                   type="text"
                   value={seniorPin}
@@ -150,7 +197,7 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
                   placeholder="4821"
                 />
                 <span className="text-xs text-slate-500 block mt-1 text-center">
-                  Enter senior quick access PIN
+                  Matching the physical lockbox on Margaret's front porch
                 </span>
               </div>
             )}
