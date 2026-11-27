@@ -1,7 +1,12 @@
 {
   "name": "silverguard",
-  "private": true,
   "version": "1.0.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Deep819000/silverguard.git"
+  },
+  "homepage": "https://github.com/Deep819000/silverguard#readme",
   "type": "module",
   "scripts": {
     "dev": "vite",

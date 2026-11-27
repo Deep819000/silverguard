@@ -4,6 +4,14 @@
 
 # 🛡️ SilverGuard: The Privacy-First Senior Crisis & Ambient Care Guardian
 
+<p align="center">
+  <a href="https://github.com/Deep819000/silverguard"><img src="https://img.shields.io/badge/GitHub-Deep819000%2Fsilverguard-181717?style=for-the-badge&logo=github" alt="GitHub Repo" /></a>
+  <a href="https://github.com/Deep819000/silverguard/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-teal?style=for-the-badge" alt="MIT License" /></a>
+  <a href="https://github.com/Deep819000/silverguard"><img src="https://img.shields.io/badge/Tests-97%2F97%20Passed-emerald?style=for-the-badge" alt="Tests" /></a>
+  <a href="https://firebasehybridaihackathon.devpost.com/"><img src="https://img.shields.io/badge/Hackathon-BuildHybridAI%202026-blue?style=for-the-badge" alt="Hackathon" /></a>
+</p>
+
+> **Public Repository URL**: [https://github.com/Deep819000/silverguard](https://github.com/Deep819000/silverguard)  
 > Built for the **Google Firebase #BuildHybridAI 2026 Hackathon**  
 > Powered by **Firebase AI Logic (Gemini 2.5 Flash)** & **On-Device Gemini Nano**
 
