@@ -18,7 +18,7 @@ const firebaseConfig = {
 // Enable App Check Debug Token (Explicitly permitted by Hackathon Rules for judging and testing)
 if (typeof window !== 'undefined') {
   // @ts-expect-error - Firebase App Check debug token global definition
-  self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+  self.FIREBASE_APPCHECK_DEBUG_TOKEN = env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN || true;
 }
 
 export let app: FirebaseApp;
@@ -30,9 +30,10 @@ try {
     // Initialize App Check with debug provider
     if (typeof window !== 'undefined' && firebaseConfig.apiKey !== "AIzaSyD-SilverGuardDemoKeyPlaceholderForJudges") {
       try {
+        const debugToken = env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN || 'debug-token-silverguard-hackathon';
         initializeAppCheck(app, {
           provider: new CustomProvider({
-            getToken: () => Promise.resolve({ token: 'debug-token-silverguard-hackathon', expireTimeMillis: Date.now() + 3600000 })
+            getToken: () => Promise.resolve({ token: debugToken, expireTimeMillis: Date.now() + 3600000 })
           }),
           isTokenAutoRefreshEnabled: true
         });
