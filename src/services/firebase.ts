@@ -7,11 +7,12 @@ const env = (typeof import.meta !== 'undefined' && import.meta.env) ? import.met
 
 const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY || "AIzaSyD-SilverGuardDemoKeyPlaceholderForJudges",
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "silverguard-hybrid-ai.firebaseapp.com",
-  projectId: env.VITE_FIREBASE_PROJECT_ID || "silverguard-hybrid-ai",
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "silverguard-hybrid-ai.appspot.com",
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1038492049182",
-  appId: env.VITE_FIREBASE_APP_ID || "1:1038492049182:web:7f8e9a0b1c2d3e4f5a6b7c",
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "silverguard-app.firebaseapp.com",
+  projectId: env.VITE_FIREBASE_PROJECT_ID || "silverguard-app",
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "silverguard-app.firebasestorage.app",
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "135663664547",
+  appId: env.VITE_FIREBASE_APP_ID || "1:135663664547:web:81c72121f40ba58a682e16",
+  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || "G-07808BXDP8",
 };
 
 // Enable App Check Debug Token (Explicitly permitted by Hackathon Rules for judging and testing)
