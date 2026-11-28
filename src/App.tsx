@@ -54,6 +54,39 @@ import { WelcomePage } from './components/WelcomePage';
 import { AuthPage } from './components/AuthPage';
 import { OnboardingWizard } from './components/OnboardingWizard';
 
+function PageGuideStrip({
+  about,
+  whatHappens,
+  howToUse,
+}: {
+  about: string;
+  whatHappens: string;
+  howToUse: string;
+}) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 text-xs">
+      <div>
+        <span className="font-extrabold uppercase tracking-wider text-[10px] text-teal-700 dark:text-teal-300 block mb-0.5">
+          1. About This Page
+        </span>
+        <p className="text-slate-600 dark:text-slate-300 leading-snug">{about}</p>
+      </div>
+      <div>
+        <span className="font-extrabold uppercase tracking-wider text-[10px] text-blue-700 dark:text-blue-300 block mb-0.5">
+          2. What Will Happen
+        </span>
+        <p className="text-slate-600 dark:text-slate-300 leading-snug">{whatHappens}</p>
+      </div>
+      <div>
+        <span className="font-extrabold uppercase tracking-wider text-[10px] text-indigo-700 dark:text-indigo-300 block mb-0.5">
+          3. How To Use
+        </span>
+        <p className="text-slate-600 dark:text-slate-300 leading-snug">{howToUse}</p>
+      </div>
+    </div>
+  );
+}
+
 // Clinical Default Demo Profile
 const INITIAL_PROFILE: SeniorProfile = {
   name: "Margaret Vance",
@@ -907,6 +940,12 @@ export default function App() {
                 </div>
               </div>
 
+              <PageGuideStrip
+                about="24/7 private-room fall & distress listener running 100% on-device (0 audio bytes leave the room)."
+                whatHappens="Detects falls in ~140ms, speaks calm guidance, and starts a 30s countdown before escalating a clinical dossier to EMS."
+                howToUse='Tap the mic, click any scenario card below, or type a custom phrase to test on-device triage and cloud escalation.'
+              />
+
               {/* Quick Simulation Triggers */}
               <div className="mt-6 pt-2">
                 <span className="text-xs uppercase tracking-wider text-slate-500 dark:text-slate-400 font-extrabold mb-3 block">
@@ -1122,6 +1161,12 @@ export default function App() {
                 </div>
               </div>
 
+              <PageGuideStrip
+                about="Tracks daily prescriptions, meal pairings, and remaining pill counts."
+                whatHappens="Speaks 8:00 AM reminders, subtracts pills when taken, and triggers a low-stock pharmacy refill at ≤5 pills."
+                howToUse='Click "Test 8:00 AM Pill Alarm", "+ Add Prescription", or "Log 1 Dose Taken" on any medication card.'
+              />
+
               {/* Medication Cards Grid */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
                 {medications.map(med => {
@@ -1252,6 +1297,12 @@ export default function App() {
                 </div>
               </div>
 
+              <PageGuideStrip
+                about="Automated daytime camera wellness check with a 3-strike safety escalation chain."
+                whatHappens="Opens a 15s camera prompt; if unanswered after 3 tries, it calls family 3 times, then dispatches 911 with lockbox #4821."
+                howToUse='Click "Trigger Check-In Now" to test the live wellness prompt, or toggle Auto-Check on/off.'
+              />
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
                 <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 dark:bg-slate-950 dark:border-slate-800 shadow-sm">
                   <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 mb-1">STAGE 1: Camera Visual Check</div>
@@ -1300,6 +1351,12 @@ export default function App() {
                   4 CAMERAS ONLINE
                 </span>
               </div>
+
+              <PageGuideStrip
+                about="Remote camera & two-way voice portal for family caregivers."
+                whatHappens="Streams common rooms (living room, hallway, kitchen) while strictly blocking video in bathrooms & bedrooms."
+                howToUse='Switch camera tabs below, try "Two-Way Intercom", or click "Tablet Front Camera" to verify the Privacy Shield.'
+              />
 
               <div className="flex space-x-3 mt-6 border-b border-slate-100 dark:border-slate-800 pb-4 overflow-x-auto">
                 <button
@@ -1452,6 +1509,12 @@ export default function App() {
                 </div>
               </div>
 
+              <PageGuideStrip
+                about="Real-time on-device telephone fraud screener (0 call audio uploaded to the cloud)."
+                whatHappens="Flags IRS threats, gift-card demands, and grandparent bail scams locally and warns the senior to hang up."
+                howToUse="Click any of the 3 sample calls below to compare how scams vs. real family calls are handled."
+              />
+
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-6">
                 <button
                   onClick={() => handleScreenScam("Grandma, this is your grandson Tyler. I'm in jail in Mexico. Please don't tell mom! Buy $2,500 in Apple gift cards for bail.")}
@@ -1524,6 +1587,12 @@ export default function App() {
               </button>
             </div>
 
+            <PageGuideStrip
+              about="Central emergency profile holding lockbox access, mobility risk, blood thinners, and sleep hours."
+              whatHappens="Automatically feeds Warfarin trauma warnings and lockbox code #4821 into paramedic dispatches."
+              howToUse='Review saved details below or click "Re-Run Setup Wizard" to update the 5-step clinical profile.'
+            />
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 dark:bg-slate-950 dark:border-slate-800 shadow-sm">
                 <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider block mb-2">
@@ -1579,6 +1648,12 @@ export default function App() {
                 </span>
               </div>
             </div>
+
+            <PageGuideStrip
+              about="Live technical proof of Firebase AI Logic Hybrid Inference & App Check for hackathon judges."
+              whatHappens="Logs every on-device vs. cloud AI call made during your session with real latency and payload bytes."
+              howToUse="Run scenarios on Fall Guardian or Scam Defense, then check the Live Session Audit Log at the bottom."
+            />
 
             {/* 4 LIVE TELEMETRY CARDS */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
