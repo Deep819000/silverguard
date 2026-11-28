@@ -11,7 +11,7 @@ import {
 
 interface AuthPageProps {
   onBack: () => void;
-  onLoginSuccess: (userRole: 'CAREGIVER' | 'SENIOR') => void;
+  onLoginSuccess: (userRole: 'CAREGIVER' | 'SENIOR', isQuickDemo?: boolean) => void;
   onStartOnboarding: () => void;
 }
 
@@ -32,7 +32,7 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onLoginSuccess(authRole);
+    onLoginSuccess(authRole, false);
   };
 
   return (
@@ -113,7 +113,7 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
             </p>
             {authRole === 'CAREGIVER' ? (
               <button
-                onClick={() => onLoginSuccess('CAREGIVER')}
+                onClick={() => onLoginSuccess('CAREGIVER', true)}
                 className="w-full py-2.5 px-3 bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-500 hover:to-blue-500 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 transition-all"
               >
                 <span>Instant Login as Sarah Vance (Caregiver)</span>
@@ -121,7 +121,7 @@ export function AuthPage({ onBack, onLoginSuccess, onStartOnboarding }: AuthPage
               </button>
             ) : (
               <button
-                onClick={() => onLoginSuccess('SENIOR')}
+                onClick={() => onLoginSuccess('SENIOR', true)}
                 className="w-full py-2.5 px-3 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 transition-all"
               >
                 <span>Instant Login as Margaret Vance (PIN 4821)</span>

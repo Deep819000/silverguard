@@ -32,8 +32,7 @@ import {
   Type,
   X,
   Lightbulb,
-  Sparkles,
-  Play
+  Sparkles
 } from 'lucide-react';
 import { 
   analyzeDistressOnDevice, 
@@ -566,7 +565,13 @@ export default function App() {
     return (
       <AuthPage
         onBack={() => setCurrentPage('welcome')}
-        onLoginSuccess={() => setCurrentPage('dashboard')}
+        onLoginSuccess={(userRole, isQuickDemo) => {
+          if (!isQuickDemo && userRole === 'CAREGIVER') {
+            setCurrentPage('onboarding');
+          } else {
+            setCurrentPage('dashboard');
+          }
+        }}
         onStartOnboarding={() => setCurrentPage('onboarding')}
       />
     );
@@ -738,7 +743,14 @@ export default function App() {
               className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center space-x-2"
             >
               <RefreshCw className="w-3.5 h-3.5 text-teal-600" />
-              <span>Re-run Setup Wizard</span>
+              <span>5-Step Setup Wizard</span>
+            </button>
+            <button
+              onClick={() => setCurrentPage('auth')}
+              className="w-full px-3 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center justify-between"
+            >
+              <span className="truncate">{currentCaregiver}</span>
+              <LogOut className="w-3.5 h-3.5 text-rose-500 shrink-0" />
             </button>
           </div>
         </aside>
@@ -775,187 +787,76 @@ export default function App() {
             </button>
           </div>
         
-        {/* INTERACTIVE QUICK-START VERIFICATION TOUR (Prioritizing User & Testing) */}
-        <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm transition-all ${
-          isDarkTheme ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200/90 text-slate-800'
+        {/* Compact 1-Line Judge Tour Strip */}
+        <div className={`px-3.5 py-2.5 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+          isDarkTheme ? 'bg-slate-900 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-700 shadow-sm'
         }`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <div className="flex items-center space-x-2">
-              <Sparkles className="w-5 h-5 text-teal-600" />
-              <div>
-                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
-                  Quick Experience Walkthrough (1-Click Judge & Tester Tour)
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Click any card below to test core hybrid AI scenarios instantly:
-                </p>
-              </div>
-            </div>
-            <span className="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/70 border border-teal-200 dark:border-teal-700/60 px-3 py-1 rounded-full">
-              {Object.keys(completedTourSteps).length} of 4 Scenarios Tested
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-bold text-teal-700 dark:text-teal-300 flex items-center space-x-1 mr-1">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Judge Tour:</span>
             </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3">
-            {/* Step 1: Fall Acoustic Triage */}
             <button
               onClick={() => {
                 setActiveTab('guardian');
                 handleAnalyzeDistress("I slipped on the wet bathroom tiles and my right hip hurts so bad, I can't get up!");
               }}
-              className={`p-3.5 rounded-2xl border text-left transition-all hover:scale-[1.02] flex flex-col justify-between ${
-                completedTourSteps['fall'] 
-                  ? 'bg-emerald-50/70 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-700' 
-                  : 'bg-slate-50 hover:bg-slate-100/80 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700'
-              }`}
+              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-teal-50 dark:bg-slate-800 dark:hover:bg-teal-950/60 border border-slate-200 dark:border-slate-700 font-semibold"
             >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold text-teal-800 dark:text-teal-300 flex items-center space-x-1">
-                    <ShieldAlert className="w-3.5 h-3.5 text-teal-600" />
-                    <span>1. Fall Triage</span>
-                  </span>
-                  {completedTourSteps['fall'] ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <Play className="w-3.5 h-3.5 text-slate-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                  Simulate wet tile slip with 30s countdown & lockbox.
-                </p>
-              </div>
-              <span className="mt-2 text-[10px] font-bold text-teal-700 dark:text-teal-300">
-                {completedTourSteps['fall'] ? 'Tested ✓' : '⚡ Click to Run'}
-              </span>
+              1. Fall {completedTourSteps['fall'] ? '✓' : ''}
             </button>
-
-            {/* Step 2: Medication Alarm */}
             <button
               onClick={() => {
                 setActiveTab('meds');
                 triggerMedicationAlarm();
               }}
-              className={`p-3.5 rounded-2xl border text-left transition-all hover:scale-[1.02] flex flex-col justify-between ${
-                completedTourSteps['meds'] 
-                  ? 'bg-emerald-50/70 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-700' 
-                  : 'bg-slate-50 hover:bg-slate-100/80 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700'
-              }`}
+              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-indigo-50 dark:bg-slate-800 dark:hover:bg-indigo-950/60 border border-slate-200 dark:border-slate-700 font-semibold"
             >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold text-indigo-800 dark:text-indigo-300 flex items-center space-x-1">
-                    <Pill className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>2. Pill & Meal Alarm</span>
-                  </span>
-                  {completedTourSteps['meds'] ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <Play className="w-3.5 h-3.5 text-slate-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                  Test 8:00 AM breakfast voice reminder & pill decrement.
-                </p>
-              </div>
-              <span className="mt-2 text-[10px] font-bold text-indigo-700 dark:text-indigo-300">
-                {completedTourSteps['meds'] ? 'Tested ✓' : '⚡ Click to Run'}
-              </span>
+              2. Meds {completedTourSteps['meds'] ? '✓' : ''}
             </button>
-
-            {/* Step 3: Check-In & Police Chain */}
             <button
               onClick={() => {
                 setActiveTab('checkin');
                 triggerWellnessCheckIn();
               }}
-              className={`p-3.5 rounded-2xl border text-left transition-all hover:scale-[1.02] flex flex-col justify-between ${
-                completedTourSteps['checkin'] 
-                  ? 'bg-emerald-50/70 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-700' 
-                  : 'bg-slate-50 hover:bg-slate-100/80 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700'
-              }`}
+              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/60 border border-slate-200 dark:border-slate-700 font-semibold"
             >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 flex items-center space-x-1">
-                    <Camera className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>3. Check-In & Police</span>
-                  </span>
-                  {completedTourSteps['checkin'] ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <Play className="w-3.5 h-3.5 text-slate-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                  Test 15s camera prompt & 3-strike escalation.
-                </p>
-              </div>
-              <span className="mt-2 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                {completedTourSteps['checkin'] ? 'Tested ✓' : '⚡ Click to Run'}
-              </span>
+              3. Check-In {completedTourSteps['checkin'] ? '✓' : ''}
             </button>
-
-            {/* Step 4: Scam Defense */}
             <button
               onClick={() => {
                 setActiveTab('scam');
                 handleScreenScam("Grandma, this is your grandson Tyler. I'm in jail in Mexico. Please don't tell mom! Buy $2,500 in Apple gift cards for bail.");
               }}
-              className={`p-3.5 rounded-2xl border text-left transition-all hover:scale-[1.02] flex flex-col justify-between ${
-                completedTourSteps['scam'] 
-                  ? 'bg-emerald-50/70 border-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-700' 
-                  : 'bg-slate-50 hover:bg-slate-100/80 border-slate-200 dark:bg-slate-800/60 dark:border-slate-700'
-              }`}
+              className="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/60 border border-slate-200 dark:border-slate-700 font-semibold"
             >
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <span className="text-xs font-bold text-blue-800 dark:text-blue-300 flex items-center space-x-1">
-                    <PhoneCall className="w-3.5 h-3.5 text-blue-600" />
-                    <span>4. Scam Defense</span>
-                  </span>
-                  {completedTourSteps['scam'] ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  ) : (
-                    <Play className="w-3.5 h-3.5 text-slate-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-600 dark:text-slate-300">
-                  Screen $2,500 gift card bail extortion locally with Nano.
-                </p>
-              </div>
-              <span className="mt-2 text-[10px] font-bold text-blue-700 dark:text-blue-300">
-                {completedTourSteps['scam'] ? 'Tested ✓' : '⚡ Click to Run'}
-              </span>
+              4. Scam {completedTourSteps['scam'] ? '✓' : ''}
             </button>
           </div>
+          <span className="font-mono text-[11px] font-bold text-teal-700 dark:text-teal-300">
+            {Object.keys(completedTourSteps).length}/4 Tested
+          </span>
         </div>
 
         {/* REFILL TOAST NOTICE */}
         {refillNotice && (
-          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-sm font-bold flex items-center space-x-2 animate-in fade-in duration-300 shadow-sm">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+          <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center space-x-2 shadow-sm">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span>{refillNotice}</span>
           </div>
         )}
 
-        {/* NIGHT GUARDIAN ACTIVE BANNER */}
+        {/* NIGHT GUARDIAN COMPACT STRIP */}
         {isNightMode && (
-          <div className="p-4 rounded-2xl bg-blue-950/60 border border-blue-500/50 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center space-x-3">
-              <Moon className="w-6 h-6 text-blue-400 animate-pulse" />
-              <div>
-                <h4 className="text-sm font-bold text-blue-200">
-                  Night Guardian (Sleep Shield) Armed • Bedroom Standby Active
-                </h4>
-                <p className="text-xs text-slate-300">
-                  Visual camera popups are muted for restful sleep. On-device microphone is listening 24/7 for 3:00 AM bathroom falls, groans, or cries for help.
-                </p>
-              </div>
+          <div className="px-4 py-2.5 rounded-2xl bg-blue-950/70 border border-blue-500/50 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center space-x-2.5 text-xs">
+              <Moon className="w-4 h-4 text-blue-400 animate-pulse shrink-0" />
+              <span className="font-bold text-blue-100">Night Guardian Armed:</span>
+              <span className="text-slate-300 hidden sm:inline">Visual popups muted • Acoustic crash listener active 24/7.</span>
             </div>
             <button
               onClick={() => handleAnalyzeDistress("I got up to use the bathroom in the dark, slipped on the rug, and my hip is broken!")}
-              className="px-4 py-2 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white rounded-xl text-xs font-bold whitespace-nowrap shadow-lg flex items-center space-x-1.5 transition-all"
+              className="px-3 py-1.5 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white rounded-xl text-xs font-bold whitespace-nowrap shadow flex items-center space-x-1.5"
             >
               <AlertTriangle className="w-3.5 h-3.5" />
               <span>Simulate 3 AM Night Fall</span>
@@ -963,39 +864,9 @@ export default function App() {
           </div>
         )}
 
-        {/* Caregiver Identity Bar */}
-        <div className={`flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl border text-xs shadow-sm ${
-          isDarkTheme ? 'bg-slate-900 border-slate-800 text-slate-300' : 'bg-white border-slate-200/90 text-slate-600'
-        }`}>
-          <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-            <span>Authenticated Family Caregiver:</span>
-            <strong className="text-slate-900 dark:text-white font-bold">{currentCaregiver}</strong>
-          </div>
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={() => setCurrentPage('auth')}
-              className="text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center space-x-1 transition-colors"
-            >
-              <LogOut className="w-3.5 h-3.5 text-rose-500" />
-              <span>Sign Out / Switch Account</span>
-            </button>
-          </div>
-        </div>
-
         {/* TAB 1: EMERGENCY FALL GUARDIAN */}
         {activeTab === 'guardian' && (
           <div className="space-y-6">
-            {/* Friendly UX Tip Banner */}
-            <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex items-start space-x-3 text-xs text-teal-900 shadow-sm">
-              <Lightbulb className="w-5 h-5 text-teal-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <strong className="text-teal-950 font-bold block">💡 How Emergency Acoustic Triage Works:</strong>
-                <p className="leading-relaxed">
-                  Tap <strong>"Test Voice"</strong> to speak naturally or click any of the 3 one-click test scenarios below. When a fall occurs, SilverGuard speaks calm reassurance and starts a <strong>30-second countdown</strong>. The senior can simply say <em>"I am fine"</em> or tap the green button to abort false alarms. If unacknowledged, first responders receive Lockbox Code <strong className="font-mono text-teal-900 font-bold">{profile.lockboxCode}</strong> and blood thinner hemorrhage alerts.
-                </p>
-              </div>
-            </div>
 
             <div className={`border rounded-3xl p-6 sm:p-8 shadow-sm transition-colors ${
               isDarkTheme ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/90'
@@ -1214,17 +1085,6 @@ export default function App() {
         {/* TAB 2: MEDICATIONS & NUTRITION GUARDIAN */}
         {activeTab === 'meds' && (
           <div className="space-y-6">
-            {/* Friendly UX Tip Banner */}
-            <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-start space-x-3 text-xs text-indigo-900 shadow-sm">
-              <Lightbulb className="w-5 h-5 text-indigo-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <strong className="text-indigo-950 font-bold block">💡 How Medication Adherence Works:</strong>
-                <p className="leading-relaxed">
-                  Timed alarms play senior voice reminders with specific meal instructions (e.g. taking Warfarin with breakfast oatmeal). Tapping <strong>"Log Dose Taken"</strong> automatically decrements the pill bottle inventory. When stock drops to 5 or fewer pills, SilverGuard automatically prepares an urgent pharmacy refill notice!
-                </p>
-              </div>
-            </div>
-
             <div className={`border rounded-3xl p-6 sm:p-8 shadow-sm transition-colors ${
               isDarkTheme ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/90'
             }`}>
@@ -1352,17 +1212,6 @@ export default function App() {
         {/* TAB 3: VISUAL CHECK-IN & POLICE CHAIN */}
         {activeTab === 'checkin' && (
           <div className="space-y-6">
-            {/* Friendly UX Tip Banner */}
-            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-start space-x-3 text-xs text-emerald-900 shadow-sm">
-              <Lightbulb className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <strong className="text-emerald-950 font-bold block">💡 How the 3-Strike Police Escalation Works:</strong>
-                <p className="leading-relaxed">
-                  During daytime hours, SilverGuard displays a friendly 15-second camera check. If the senior does not respond: <strong>Strike 1</strong> (Screen chime) ➔ <strong>Strike 2</strong> (Loud audio alert) ➔ <strong>Strike 3</strong> (Auto-dials family member 3 times; if unreachable, dispatches Metro Police for an emergency welfare check with front door lockbox code).
-                </p>
-              </div>
-            </div>
-
             <div className={`border rounded-3xl p-6 sm:p-8 shadow-sm transition-colors ${
               isDarkTheme ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/90'
             }`}>
@@ -1430,17 +1279,6 @@ export default function App() {
         {/* TAB 4: CCTV & CAREGIVER LIVE PORTAL */}
         {activeTab === 'cctv' && (
           <div className="space-y-8">
-            {/* Friendly UX Tip Banner */}
-            <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 flex items-start space-x-3 text-xs text-blue-900 shadow-sm">
-              <Lightbulb className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <strong className="text-blue-950 font-bold block">💡 Privacy & Intercom Security:</strong>
-                <p className="leading-relaxed">
-                  Caregivers can monitor common living areas (hallway, kitchen) to verify senior well-being. Private rooms (bathroom, bedroom) use <strong>0 cloud video</strong>, relying strictly on Gemini Nano acoustic monitoring.
-                </p>
-              </div>
-            </div>
-
             <div className={`border rounded-3xl p-6 sm:p-8 shadow-sm transition-colors ${
               isDarkTheme ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/90'
             }`}>
@@ -1599,17 +1437,6 @@ export default function App() {
         {/* TAB 5: SCAM DEFENSE */}
         {activeTab === 'scam' && (
           <div className="space-y-6">
-            {/* Friendly UX Tip Banner */}
-            <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start space-x-3 text-xs text-amber-900 shadow-sm">
-              <Lightbulb className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <strong className="text-amber-950 font-bold block">💡 How On-Device Scam Screening Works:</strong>
-                <p className="leading-relaxed">
-                  Live telephone audio is transcribed and evaluated <strong>100% locally with Gemini Nano</strong>. Zero phone conversations are uploaded to the cloud, preserving full privacy. Click any of the one-click test calls below to see how SilverGuard detects high-pressure extortion and instructs seniors to hang up immediately.
-                </p>
-              </div>
-            </div>
-
             <div className={`border rounded-3xl p-6 sm:p-8 shadow-sm transition-colors ${
               isDarkTheme ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200/90'
             }`}>
