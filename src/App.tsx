@@ -880,8 +880,8 @@ export default function App() {
                   <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">
                     Senior Safety Monitor: {profile.name} (Age {profile.age})
                   </h2>
-                  <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-2xl leading-relaxed">
-                    100% on-device acoustic crash and distress analysis via Gemini Nano.
+                  <p className="text-slate-600 dark:text-slate-300 text-sm mt-1.5 max-w-2xl leading-relaxed">
+                    Listens locally on your countertop (0 bytes uploaded) for bathroom falls or cries for help. If a fall isn’t cancelled in 30s, it alerts paramedics with your front-door lockbox code & blood-thinner risks.
                     {profile.isAnticoagulant && (
                       <span className="text-rose-600 font-bold block mt-1">
                         ⚠️ High Risk Protocol: Active on Blood Thinners ({profile.anticoagulantName}) • Intracranial trauma fast-track protocol armed.
@@ -1097,8 +1097,8 @@ export default function App() {
                     <h2 className="text-2xl font-black text-slate-900 dark:text-white">
                       Medication & Nutrition Adherence Guardian
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Timed voice alarms, food pairings, automated pill inventory decrementing, and 3-strike missed dose escalation.
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 max-w-xl">
+                      Speaks timed medication & meal reminders aloud, tracks remaining pills automatically, and alerts your pharmacy before you run out.
                     </p>
                   </div>
                 </div>
@@ -1224,8 +1224,8 @@ export default function App() {
                     <h2 className="text-2xl font-black text-slate-900 dark:text-white">
                       Automated 1-Minute Visual Check-In & Police Chain
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Visual camera check with 3-strike escalation. Calls family 3 times, then transmits direct 911 dispatch.
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 max-w-xl">
+                      Confirms {profile.name} is okay via a quick daytime camera check. If there’s no answer after 3 tries, it calls family 3 times, then dispatches 911 with lockbox access.
                     </p>
                   </div>
                 </div>
@@ -1291,8 +1291,8 @@ export default function App() {
                     <h2 className="text-2xl font-black text-slate-900 dark:text-white">
                       Caregiver Remote CCTV & Camera Portal
                     </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      Authorized family members can monitor common home areas and speak through the two-way intercom.
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 max-w-xl">
+                      Lets family check common areas (living room, hallway, kitchen) and talk through the tablet. Cameras are strictly blocked in bathrooms & bedrooms to protect privacy.
                     </p>
                   </div>
                 </div>
@@ -1446,8 +1446,8 @@ export default function App() {
                 </div>
                 <div>
                   <h2 className="text-2xl font-black text-slate-900 dark:text-white">Predatory Phone Scam Defense</h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Real-time local detection of extortion, gift card bails, and imposter scams.
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5 max-w-xl">
+                    Screens suspicious phone calls 100% on-device—never uploading private conversations—to block gift-card, IRS, and grandparent bail scams before money is lost.
                   </p>
                 </div>
               </div>
@@ -1506,8 +1506,14 @@ export default function App() {
           }`}>
             <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-100 dark:border-slate-800">
               <div>
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white">{profile.name} (Age {profile.age})</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">{profile.livingStatus} • Address: {profile.homeAddress}</p>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+                  Medical Vault & Emergency Lockbox
+                </span>
+                <h2 className="text-2xl font-black text-slate-900 dark:text-white mt-0.5">{profile.name} (Age {profile.age})</h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-0.5">
+                  Stores critical medical risks, bedtime hours, and the front-door key lockbox code shared with paramedics only during an emergency.
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{profile.livingStatus} • Address: {profile.homeAddress}</p>
               </div>
               <button
                 onClick={() => setCurrentPage('onboarding')}
