@@ -17,7 +17,6 @@ import {
   Camera, 
   Video, 
   Siren, 
-  Clock, 
   Radio, 
   Moon, 
   Sun, 
@@ -34,8 +33,7 @@ import {
   X,
   Lightbulb,
   Sparkles,
-  Play,
-  ExternalLink
+  Play
 } from 'lucide-react';
 import { 
   analyzeDistressOnDevice, 
@@ -171,7 +169,7 @@ export default function App() {
 
   // Visual 1-Minute Check-In & Police Chain State (paused by default so judges can explore tabs uninterrupted)
   const [autoCheckEnabled, setAutoCheckEnabled] = useState(false);
-  const [checkInTimeRemaining, setCheckInTimeRemaining] = useState(60);
+  const [, setCheckInTimeRemaining] = useState(60);
   const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
   const [checkInAttempts, setCheckInAttempts] = useState(1);
   const [checkInSecondsLeft, setCheckInSecondsLeft] = useState(15);
@@ -597,277 +595,185 @@ export default function App() {
     <div className={`min-h-screen flex flex-col transition-colors duration-500 ${
       isDarkTheme ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-800'
     } ${isHighLegibility ? 'text-lg font-medium' : ''}`}>
-      {/* Top System Status Bar */}
+      {/* Compact App Top Bar */}
       <header className={`border-b sticky top-0 z-40 backdrop-blur transition-colors ${
-        isDarkTheme ? 'bg-slate-900/90 border-slate-800 text-slate-100' : 'bg-white/95 border-slate-200/90 text-slate-800 shadow-sm'
+        isDarkTheme ? 'bg-slate-900/95 border-slate-800 text-slate-100' : 'bg-white/95 border-slate-200/90 text-slate-800 shadow-sm'
       }`}>
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center space-x-3">
-            <img 
-              src="/app-icon.jpg" 
-              alt="SilverGuard App Icon" 
-              className="w-11 h-11 rounded-2xl shadow-sm border border-slate-200 object-cover" 
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+          <div className="flex items-center space-x-2.5 min-w-0">
+            <img
+              src="/app-icon.jpg"
+              alt="SilverGuard App Icon"
+              className="w-8 h-8 rounded-xl shadow-sm border border-slate-200 object-cover shrink-0"
             />
-            <div>
-              <div className="flex items-center space-x-2">
-                <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">SilverGuard</h1>
-                <span className={`px-2.5 py-0.5 text-xs font-bold rounded-full border ${
-                  isDarkTheme 
-                    ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' 
-                    : 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm'
-                }`}>
-                  {isNightMode ? '🌙 Night Guardian' : '☀️ Day Guardian • Safe'}
-                </span>
-              </div>
-              <p className={`text-xs ${isDarkTheme ? 'text-slate-400' : 'text-slate-500'}`}>
-                {profile.name} • Lockbox: <strong className="text-teal-700 font-mono font-bold">{profile.lockboxCode}</strong> • Meds: {medications.length} Prescribed
-              </p>
+            <div className="flex items-center space-x-2 truncate">
+              <h1 className="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">SilverGuard</h1>
+              <span className={`px-2 py-0.5 text-[11px] font-bold rounded-full border whitespace-nowrap ${
+                isDarkTheme
+                  ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              }`}>
+                {isNightMode ? '🌙 Night Shield' : '☀️ Safe • Guarding'}
+              </span>
             </div>
           </div>
 
-          {/* Engine Badges & Controls */}
-          <div className="flex items-center flex-wrap gap-2 text-xs">
-            {/* Quick Medication Test Alarm Button */}
-            <button
-              onClick={triggerMedicationAlarm}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full font-bold transition-all shadow-sm ${
-                isDarkTheme 
-                  ? 'bg-indigo-950/80 hover:bg-indigo-900 border border-indigo-500/50 text-indigo-200' 
-                  : 'bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700'
-              }`}
-            >
-              <Pill className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Test 8 AM Med Alarm</span>
-            </button>
-
-            {/* Night Guardian Sleep Mode Toggle */}
+          <div className="flex items-center gap-1.5 text-xs">
             <button
               onClick={() => {
                 const next = !isNightMode;
                 setIsNightMode(next);
-                speakText(next 
-                  ? "Night Guardian activated. Visual popups paused. Audio crash listener is 100% armed." 
+                speakText(next
+                  ? "Night Guardian activated. Visual popups paused. Audio crash listener is 100% armed."
                   : "Good morning! Day mode resumed. Visual check-ins active."
                 );
               }}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full border transition-all shadow-sm ${
+              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-xl border transition-all ${
                 isNightMode
-                  ? 'bg-blue-900/60 border-blue-400 text-blue-200 shadow-lg'
+                  ? 'bg-blue-900/60 border-blue-400 text-blue-200'
                   : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
               }`}
+              title="Toggle Night Guardian Sleep Shield"
             >
               {isNightMode ? <Moon className="w-3.5 h-3.5 text-blue-400" /> : <Sun className="w-3.5 h-3.5 text-amber-500" />}
-              <span className="font-bold">{isNightMode ? 'Sleep Shield Armed' : 'Sleep Mode'}</span>
+              <span className="hidden sm:inline font-bold">{isNightMode ? 'Night' : 'Sleep'}</span>
             </button>
 
-            {/* Auto-Check Timer Pill */}
-            {!isNightMode && (
-              <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 shadow-sm">
-                <Clock className="w-3.5 h-3.5 text-blue-600" />
-                <span>Next Check: <strong className="text-slate-900 font-bold">{checkInTimeRemaining}s</strong></span>
-                <button 
-                  onClick={triggerWellnessCheckIn}
-                  className="ml-1 text-blue-600 hover:text-blue-800 underline font-bold"
-                >
-                  (Test)
-                </button>
-              </div>
-            )}
+            <button
+              onClick={() => setIsSimulatedOffline(!isSimulatedOffline)}
+              className={`flex items-center space-x-1 px-2.5 py-1.5 rounded-xl border transition-all ${
+                isSimulatedOffline
+                  ? 'bg-amber-100 border-amber-300 text-amber-900 font-bold'
+                  : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
+              }`}
+              title="Simulate Offline Dead Zone"
+            >
+              {isSimulatedOffline ? <WifiOff className="w-3.5 h-3.5 text-amber-600" /> : <Wifi className="w-3.5 h-3.5 text-emerald-600" />}
+              <span className="hidden sm:inline font-semibold">{isSimulatedOffline ? 'Dead Zone' : 'Online'}</span>
+            </button>
 
-            {/* On-Device Badge */}
-            <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-              <Lock className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Nano: {nanoProvider}</span>
-            </div>
-
-            {/* Senior Large Font Accessibility Toggle */}
             <button
               onClick={() => setIsHighLegibility(!isHighLegibility)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full border transition-all shadow-sm ${
-                isHighLegibility 
-                  ? 'bg-teal-100 border-teal-400 text-teal-800 font-bold' 
+              className={`hidden sm:flex items-center space-x-1 px-2.5 py-1.5 rounded-xl border transition-all ${
+                isHighLegibility
+                  ? 'bg-teal-100 border-teal-400 text-teal-800 font-bold'
                   : 'bg-white hover:bg-slate-50 border-slate-200 text-slate-700'
               }`}
               title="Toggle Large Senior Text Size"
             >
               <Type className="w-3.5 h-3.5 text-teal-600" />
-              <span>{isHighLegibility ? 'A+ Large' : 'Standard'}</span>
+              <span>{isHighLegibility ? 'A+' : 'Aa'}</span>
             </button>
 
-            {/* Interactive User Guide & Help Modal */}
             <button
               onClick={() => setIsHelpGuideOpen(true)}
-              className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-teal-600 to-blue-600 hover:from-teal-500 hover:to-blue-500 text-white font-bold shadow-md shadow-blue-500/20 transition-all hover:scale-105"
+              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold shadow-sm"
             >
               <HelpCircle className="w-3.5 h-3.5" />
-              <span>💡 Help & Guide</span>
+              <span className="hidden sm:inline">Guide</span>
             </button>
 
-            {/* Re-run Onboarding / Setup Wizard */}
-            <button
-              onClick={() => setCurrentPage('onboarding')}
-              className="flex items-center space-x-1 px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold shadow-sm transition-all"
-            >
-              <RefreshCw className="w-3 h-3 text-teal-600" />
-              <span>Setup Wizard</span>
-            </button>
-
-            {/* Return to Home / Landing Page */}
             <button
               onClick={() => setCurrentPage('welcome')}
-              className="flex items-center space-x-1 px-3 py-1.5 rounded-full bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold shadow-sm transition-all"
-              title="Return to Welcome Landing Page"
+              className="flex items-center space-x-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold"
+              title="Return to Landing Page"
             >
               <Home className="w-3.5 h-3.5 text-blue-600" />
-              <span className="hidden sm:inline">Landing</span>
-            </button>
-
-            {/* Offline Simulator Switch */}
-            <button
-              onClick={() => setIsSimulatedOffline(!isSimulatedOffline)}
-              className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full border transition-all shadow-sm ${
-                isSimulatedOffline 
-                  ? 'bg-amber-100 border-amber-300 text-amber-900 font-bold' 
-                  : 'bg-white border-slate-200 text-slate-700'
-              }`}
-            >
-              {isSimulatedOffline ? <WifiOff className="w-3.5 h-3.5 text-amber-600" /> : <Wifi className="w-3.5 h-3.5 text-slate-400" />}
-              <span>{isSimulatedOffline ? 'Dead Zone' : 'Online'}</span>
+              <span className="hidden md:inline">Home</span>
             </button>
           </div>
-        </div>
-
-        {/* LIVE GOOGLE FIREBASE INFRASTRUCTURE TELEMETRY STRIP */}
-        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs border-t transition-colors ${
-          isDarkTheme ? 'bg-slate-900/90 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200/80 text-slate-700'
-        }`}>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-teal-800 dark:text-teal-300 flex items-center space-x-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="font-mono text-[11px]">#BuildHybridAI 2026</span>
-            </span>
-            <span className="hidden sm:inline text-slate-300 dark:text-slate-700">•</span>
-            <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 dark:bg-blue-950/60 dark:text-blue-300 font-semibold border border-blue-200 dark:border-blue-800">
-              <span className="text-[10px]">🔵</span>
-              <span>Firebase AI Logic: <strong>Gemini 2.5 Flash</strong></span>
-            </span>
-            <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 font-semibold border border-emerald-200 dark:border-emerald-800">
-              <span className="text-[10px]">🔒</span>
-              <span>App Check: <strong>Enforced & Attested</strong></span>
-            </span>
-            <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-teal-100 text-teal-900 dark:bg-teal-950/60 dark:text-teal-300 font-semibold border border-teal-200 dark:border-teal-800">
-              <span className="text-[10px]">🟢</span>
-              <span>On-Device: <strong>Gemini Nano (0B Leak)</strong></span>
-            </span>
-          </div>
-
-          <div className="flex items-center space-x-3">
-            <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-              Project: <strong className="text-slate-800 dark:text-slate-200">silverguard-app</strong>
-            </span>
-            <button
-              onClick={() => setActiveTab('inspector')}
-              className="text-teal-700 dark:text-teal-300 hover:underline font-bold text-xs flex items-center space-x-1"
-            >
-              <span>Inspect Telemetry</span>
-              <ExternalLink className="w-3 h-3" />
-            </button>
-          </div>
-        </div>
-
-        {/* Tab Navigation */}
-        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold ${
-          isDarkTheme ? 'border-slate-800' : 'border-slate-200'
-        }`}>
-          <button
-            onClick={() => setActiveTab('guardian')}
-            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'guardian' 
-                ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-300 font-bold' 
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <ShieldAlert className="w-4 h-4 text-teal-600 dark:text-teal-400" />
-            <span>Emergency Fall Guardian</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('meds')}
-            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'meds' 
-                ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-300 font-bold' 
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <Pill className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            <span>Medications & Meals</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('checkin')}
-            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'checkin' 
-                ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-300 font-bold' 
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <Camera className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Visual Check-In & Police</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('cctv')}
-            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'cctv' 
-                ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-300 font-bold' 
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <Video className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>CCTV & Family Portal</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('scam')}
-            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'scam' 
-                ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-300 font-bold' 
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <PhoneCall className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span>Scam Defense</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('profile')}
-            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'profile' 
-                ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-300 font-bold' 
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <User className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-            <span>Medical Vault & Lockbox</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('inspector')}
-            className={`py-3 border-b-2 flex items-center space-x-2 whitespace-nowrap transition-colors ${
-              activeTab === 'inspector' 
-                ? 'border-teal-600 text-teal-700 dark:border-teal-400 dark:text-teal-300 font-bold' 
-                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
-            }`}
-          >
-            <Code2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <span>Architecture Inspector</span>
-          </button>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full space-y-6">
+      {/* App Shell: Desktop Sidebar + Main View + Mobile Bottom Dock */}
+      <div className="flex-1 max-w-7xl mx-auto w-full flex">
+        {/* Desktop App Sidebar */}
+        <aside className={`hidden lg:flex lg:flex-col w-64 shrink-0 border-r p-4 justify-between ${
+          isDarkTheme ? 'bg-slate-900/60 border-slate-800' : 'bg-white border-slate-200'
+        }`}>
+          <div className="space-y-1.5">
+            <div className="px-3 py-2 mb-2 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Protected Senior</div>
+              <div className="text-sm font-black text-slate-900 dark:text-white truncate">{profile.name} (Age {profile.age})</div>
+              <div className="text-[11px] font-mono text-teal-700 dark:text-teal-300 mt-0.5">
+                Lockbox: {profile.lockboxCode} • {medications.length} Meds
+              </div>
+            </div>
+
+            {[
+              { id: 'guardian', label: 'Fall Guardian', icon: ShieldAlert, color: 'text-teal-600 dark:text-teal-400' },
+              { id: 'meds', label: 'Meds & Meals', icon: Pill, color: 'text-indigo-600 dark:text-indigo-400' },
+              { id: 'checkin', label: 'Visual Check-In', icon: Camera, color: 'text-emerald-600 dark:text-emerald-400' },
+              { id: 'cctv', label: 'CCTV & Intercom', icon: Video, color: 'text-blue-600 dark:text-blue-400' },
+              { id: 'scam', label: 'Scam Defense', icon: PhoneCall, color: 'text-rose-600 dark:text-rose-400' },
+              { id: 'profile', label: 'Medical Vault', icon: User, color: 'text-indigo-600 dark:text-indigo-400' },
+              { id: 'inspector', label: 'AI Telemetry', icon: Code2, color: 'text-emerald-600 dark:text-emerald-400' }
+            ].map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id as typeof activeTab)}
+                  className={`w-full px-3.5 py-2.5 rounded-xl flex items-center space-x-3 text-sm font-bold transition-all ${
+                    isActive
+                      ? 'bg-teal-600 text-white shadow-md shadow-teal-600/20'
+                      : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : item.color}`} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="space-y-2 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs">
+            <div className="px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-emerald-800 dark:text-emerald-300 font-semibold flex items-center space-x-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <span className="truncate">Nano: {nanoProvider}</span>
+            </div>
+            <button
+              onClick={() => setCurrentPage('onboarding')}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold flex items-center space-x-2"
+            >
+              <RefreshCw className="w-3.5 h-3.5 text-teal-600" />
+              <span>Re-run Setup Wizard</span>
+            </button>
+          </div>
+        </aside>
+
+        {/* Main Content Area */}
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-8 w-full min-w-0 space-y-5">
+          {/* Mobile Secondary Switcher (CCTV & AI Telemetry) */}
+          <div className="flex lg:hidden items-center justify-between gap-2 overflow-x-auto pb-1">
+            <button
+              onClick={() => setActiveTab('cctv')}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap ${
+                activeTab === 'cctv'
+                  ? 'bg-blue-600 text-white border-blue-600'
+                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              📹 CCTV Portal
+            </button>
+            <button
+              onClick={() => setActiveTab('inspector')}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap ${
+                activeTab === 'inspector'
+                  ? 'bg-emerald-600 text-white border-emerald-600'
+                  : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              ⚡ AI Telemetry
+            </button>
+            <button
+              onClick={() => setCurrentPage('onboarding')}
+              className="px-3 py-1.5 rounded-full text-xs font-bold border bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 whitespace-nowrap"
+            >
+              ⚙️ Setup Wizard
+            </button>
+          </div>
         
         {/* INTERACTIVE QUICK-START VERIFICATION TOUR (Prioritizing User & Testing) */}
         <div className={`p-4 sm:p-5 rounded-3xl border shadow-sm transition-all ${
@@ -2001,7 +1907,36 @@ export default function App() {
             </div>
           </div>
         )}
-      </main>
+        </main>
+      </div>
+
+      {/* Mobile Bottom App Navigation Dock */}
+      <nav className={`lg:hidden fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur grid grid-cols-5 px-1 py-1.5 text-[10px] font-bold ${
+        isDarkTheme ? 'bg-slate-900/95 border-slate-800 text-slate-300' : 'bg-white/95 border-slate-200 text-slate-600'
+      }`}>
+        {[
+          { id: 'guardian', label: 'Fall Guard', icon: ShieldAlert },
+          { id: 'meds', label: 'Meds', icon: Pill },
+          { id: 'checkin', label: 'Check-In', icon: Camera },
+          { id: 'scam', label: 'Scam', icon: PhoneCall },
+          { id: 'profile', label: 'Vault', icon: User }
+        ].map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id as typeof activeTab)}
+              className={`flex flex-col items-center justify-center py-1 rounded-xl transition-colors ${
+                isActive ? 'text-teal-600 dark:text-teal-400 bg-teal-50/70 dark:bg-teal-950/40' : ''
+              }`}
+            >
+              <Icon className="w-4 h-4 mb-0.5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* MODAL: 8:00 AM MEDICATION & MEAL ALARM */}
       {isMedAlarmOpen && (
