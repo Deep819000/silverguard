@@ -103,7 +103,7 @@ Over **1.19 million seniors suffer fatal or catastrophic injuries from falls eve
 ### Installation:
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/silverguard.git
+git clone https://github.com/Deep819000/silverguard.git
 cd silverguard
 
 # Install dependencies

@@ -97,7 +97,7 @@ export function WelcomePage({ onGetStarted, onLogin, onQuickDemo }: WelcomePageP
               onClick={onGetStarted}
               className="text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors flex items-center space-x-1 py-1"
             >
-              <span>First time? Configure a parent via the 4-step Setup Wizard</span>
+              <span>First time? Configure a parent via the 5-step Setup Wizard</span>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
             </button>
           </div>
@@ -329,7 +329,7 @@ export function WelcomePage({ onGetStarted, onLogin, onQuickDemo }: WelcomePageP
               <div className="p-2.5 w-fit rounded-xl bg-emerald-50 text-emerald-600">
                 <Users className="w-5 h-5" />
               </div>
-              <h4 className="text-base font-bold text-slate-900">4-Step Clinical Setup Wizard</h4>
+              <h4 className="text-base font-bold text-slate-900">5-Step Clinical Setup Wizard</h4>
               <p className="text-xs text-slate-500 leading-relaxed">
                 Configured in 2 minutes by family caregivers with CDC STEADI fall history and Warfarin blood thinner protocol.
               </p>

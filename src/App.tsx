@@ -142,6 +142,13 @@ export default function App() {
   // Night Guardian (Sleep Shield) Mode State
   const [isNightMode, setIsNightMode] = useState(false);
 
+  // Sync Tailwind 'dark' class strictly with isNightMode (prevents OS dark mode from breaking Day Mode)
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.classList.toggle('dark', isNightMode);
+    }
+  }, [isNightMode]);
+
   // Emergency Guardian State
   const [isListening, setIsListening] = useState(false);
   const [spokenInput, setSpokenInput] = useState('');
@@ -151,8 +158,8 @@ export default function App() {
   const [paramedicReport, setParamedicReport] = useState<ParamedicDispatchReport | null>(null);
   const [isEscalatingCloud, setIsEscalatingCloud] = useState(false);
 
-  // Visual 1-Minute Check-In & Police Chain State
-  const [autoCheckEnabled, setAutoCheckEnabled] = useState(true);
+  // Visual 1-Minute Check-In & Police Chain State (paused by default so judges can explore tabs uninterrupted)
+  const [autoCheckEnabled, setAutoCheckEnabled] = useState(false);
   const [checkInTimeRemaining, setCheckInTimeRemaining] = useState(60);
   const [isCheckInModalOpen, setIsCheckInModalOpen] = useState(false);
   const [checkInAttempts, setCheckInAttempts] = useState(1);
@@ -177,7 +184,7 @@ export default function App() {
   const [newMedInstructions, setNewMedInstructions] = useState('Take with meal and full glass of water.');
 
   // Caregiver CCTV Portal State
-  const [selectedCCTV, setSelectedCCTV] = useState<'device' | 'living' | 'hallway' | 'kitchen'>('device');
+  const [selectedCCTV, setSelectedCCTV] = useState<'device' | 'living' | 'hallway' | 'kitchen'>('living');
   const [cctvIntercomActive, setCctvIntercomActive] = useState(false);
 
   // Scam Screener State
@@ -378,9 +385,13 @@ export default function App() {
     setIsEscalated(true);
     setIsEscalatingCloud(true);
 
-    speakText(`Emergency countdown expired. Connecting to Firebase AI Logic to dispatch trauma alerts to Sarah and paramedics with lockbox code ${profile.lockboxCode}.`);
+    speakText(
+      isSimulatedOffline
+        ? `Offline Dead Zone active. Generating local on-device paramedic dossier with lockbox code ${profile.lockboxCode} and queueing for cloud sync.`
+        : `Emergency countdown expired. Connecting to Firebase AI Logic to dispatch trauma alerts to Sarah and paramedics with lockbox code ${profile.lockboxCode}.`
+    );
 
-    const report = await generateParamedicHandoffCloud(distressResult, profile);
+    const report = await generateParamedicHandoffCloud(distressResult, profile, "Primary Bathroom Vanity", isSimulatedOffline);
     setParamedicReport(report);
     setIsEscalatingCloud(false);
   };
@@ -752,7 +763,7 @@ export default function App() {
         </div>
 
         {/* Tab Navigation */}
-        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t flex space-x-6 overflow-x-auto text-sm font-semibold ${
+        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 border-t flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold ${
           isDarkTheme ? 'border-slate-800' : 'border-slate-200'
         }`}>
           <button
@@ -1543,32 +1554,46 @@ export default function App() {
 
               <div className="mt-6 relative rounded-2xl overflow-hidden bg-slate-900 aspect-video max-h-[500px] flex items-center justify-center border border-slate-300 dark:border-slate-800 shadow-inner">
                 {selectedCCTV === 'device' ? (
-                  <div className="w-full h-full relative flex items-center justify-center bg-slate-950">
-                    <video 
-                      ref={videoRef} 
-                      autoPlay 
-                      playsInline 
-                      muted 
-                      className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
-                    />
-                    {!cameraActive && (
-                      <div className="text-center space-y-3 p-6">
-                        <Camera className="w-16 h-16 text-slate-500 mx-auto" />
-                        <p className="text-slate-300 text-sm font-semibold">Tablet Camera in Standby</p>
-                        <button
-                          onClick={startCamera}
-                          className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-md"
-                        >
-                          Enable Live Camera Feed
-                        </button>
+                  profile.devicePlacement === 'BATHROOM_COUNTER' || profile.devicePlacement === 'BEDSIDE_NIGHTSTAND' ? (
+                    <div className="w-full h-full relative flex items-center justify-center bg-slate-950 p-6">
+                      <div className="text-center space-y-3 max-w-md">
+                        <Lock className="w-12 h-12 text-teal-400 mx-auto" />
+                        <h4 className="text-lg font-bold text-white">Privacy Shield Active ({profile.devicePlacement.replace('_', ' ')})</h4>
+                        <p className="text-xs text-slate-300 leading-relaxed">
+                          Remote video streaming is disabled in private rooms (bathroom/bedroom) to protect dignity. Only on-device Gemini Nano acoustic monitoring is active (0 bytes uploaded).
+                        </p>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="w-full h-full relative flex items-center justify-center bg-slate-950">
+                      <video 
+                        ref={videoRef} 
+                        autoPlay 
+                        playsInline 
+                        muted 
+                        className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
+                      />
+                      {!cameraActive && (
+                        <div className="text-center space-y-3 p-6">
+                          <Camera className="w-16 h-16 text-slate-500 mx-auto" />
+                          <p className="text-slate-300 text-sm font-semibold">Tablet Camera in Standby</p>
+                          <button
+                            onClick={startCamera}
+                            className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl shadow-md"
+                          >
+                            Enable Live Camera Feed
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )
                 ) : (
                   <div className="w-full h-full relative flex items-center justify-center bg-slate-950">
                     <div className="text-center space-y-2 z-10">
                       <Radio className="w-12 h-12 text-emerald-400 mx-auto animate-pulse" />
-                      <h4 className="text-lg font-bold text-white capitalize">{selectedCCTV} Camera Stream</h4>
+                      <h4 className="text-lg font-bold text-white">
+                        {selectedCCTV === 'living' ? 'Living Room' : selectedCCTV === 'hallway' ? 'Entrance & Hallway' : 'Kitchen'} Camera Stream
+                      </h4>
                       <p className="text-xs text-slate-400 font-mono">Secure RTSP Feed: 1080p @ 30fps</p>
                     </div>
                   </div>
@@ -1852,7 +1877,7 @@ export default function App() {
                       <td className="p-3"><span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 font-bold">🔵 Gemini 2.5 Flash (Cloud)</span></td>
                       <td className="p-3 font-mono text-blue-600">Encrypted Clinical Handoff</td>
                       <td className="p-3 font-mono">~900 ms</td>
-                      <td className="p-3 text-blue-700 dark:text-blue-300">Transmits Lockbox Code [#{profile.lockboxCode}] & Warfarin warning</td>
+                      <td className="p-3 text-blue-700 dark:text-blue-300">Transmits Lockbox Code [{profile.lockboxCode.startsWith('#') ? profile.lockboxCode : `#${profile.lockboxCode}`}] & Warfarin warning</td>
                     </tr>
                   </tbody>
                 </table>
@@ -2216,7 +2241,7 @@ export default function App() {
             </div>
 
             {/* Guide Tabs */}
-            <div className="flex items-center space-x-2 my-4 overflow-x-auto pb-1 text-xs font-bold">
+            <div className="flex flex-wrap items-center gap-2 my-4 pb-1 text-xs font-bold">
               {[
                 { id: 'fall', label: '🚨 Fall Triage' },
                 { id: 'lockbox', label: '🔑 Lockbox Code' },

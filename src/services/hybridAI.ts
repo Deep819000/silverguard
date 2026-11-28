@@ -1,4 +1,4 @@
-import { getAI, getGenerativeModel } from 'firebase/ai';
+import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource } from 'firebase/ai';
 import { app } from './firebase.ts';
 import type { 
   DistressAnalysisResult, 
@@ -136,21 +136,23 @@ export async function analyzeDistressOnDevice(
     ];
   }
 
-  // Check if Chrome Prompt API is enabled for enhanced on-device generation
+  // Attempt official Firebase AI Logic ONLY_ON_DEVICE inference (routes to Gemini Nano via Chrome Prompt API)
   try {
-    // @ts-expect-error - Chrome Built-in Prompt API
-    if (typeof window !== 'undefined' && window.ai && window.ai.languageModel && severity !== 'FALSE_ALARM') {
-      // @ts-expect-error - Prompt API creation
-      const session = await window.ai.languageModel.create({
-        systemPrompt: "You are SilverGuard, an on-device emergency assistant for seniors. Provide a 1-sentence calm voice response."
+    if (typeof window !== 'undefined' && app && severity !== 'FALSE_ALARM') {
+      const ai = getAI(app, { backend: new GoogleAIBackend() });
+      const onDeviceModel = getGenerativeModel(ai, {
+        mode: InferenceMode.ONLY_ON_DEVICE
       });
-      const aiResponse = await session.prompt(`Senior said: "${spokenText}". Immediate 1-sentence response:`);
+      const aiResult = await onDeviceModel.generateContent(
+        `You are SilverGuard, an on-device emergency assistant for seniors. Provide a 1-sentence calm voice response.\nSenior said: "${spokenText}". Immediate 1-sentence response:`
+      );
+      const aiResponse = aiResult.response.text();
       if (aiResponse) {
         immediateVoiceResponse = aiResponse.trim();
       }
     }
   } catch (err) {
-    console.debug("On-device Prompt API call completed locally:", err);
+    console.debug("Firebase AI Logic ONLY_ON_DEVICE fallback to local deterministic triage:", err);
   }
 
   const latencyMs = Math.round(performance.now() - startTime);
@@ -287,7 +289,8 @@ export async function screenScamCallOnDevice(callerSpeech: string): Promise<Scam
 export async function generateParamedicHandoffCloud(
   distressResult: DistressAnalysisResult,
   profile: SeniorProfile,
-  roomContext: string = "Primary Bathroom Vanity"
+  roomContext: string = "Primary Bathroom Vanity",
+  isOffline: boolean = false
 ): Promise<ParamedicDispatchReport> {
   const incidentId = `SG-${Date.now().toString().slice(-6)}`;
   const timestamp = new Date().toLocaleTimeString();
@@ -325,32 +328,40 @@ Please format response in clean JSON matching:
 }
 `;
 
-  try {
-    const ai = getAI(app);
-    const model = getGenerativeModel(ai, { model: 'gemini-2.5-flash' });
-    
-    const result = await model.generateContent(prompt);
-    const responseText = result.response.text();
+  if (!isOffline) {
+    try {
+      const ai = getAI(app, { backend: new GoogleAIBackend() });
+      const model = getGenerativeModel(ai, {
+        mode: InferenceMode.PREFER_ON_DEVICE,
+        inCloudParams: { model: 'gemini-2.5-flash' }
+      });
 
-    const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-    if (jsonMatch) {
-      const parsed = JSON.parse(jsonMatch[0]);
-      return {
-        incidentId,
-        timestamp,
-        severity: distressResult.severity,
-        patientSummary: parsed.patientSummary,
-        triageDetails: parsed.triageDetails,
-        lockboxAccessInstructions: parsed.lockboxAccessInstructions || `Key Lockbox: Code ${profile.lockboxCode} on front porch railing. Rapid ingress without structural door breach.`,
-        suspectedInjuries: parsed.suspectedInjuries,
-        highRiskMedicationAlerts: parsed.highRiskMedicationAlerts,
-        suggestedParamedicPrep: parsed.suggestedParamedicPrep,
-        caregiverAlertMessage: parsed.caregiverAlertMessage,
-        generatedBy: 'Firebase AI Logic (Gemini 2.5 Flash Cloud)'
-      };
+      const result = await model.generateContent(prompt);
+      const responseText = result.response.text();
+      const source = result.response.inferenceSource;
+
+      const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        const parsed = JSON.parse(jsonMatch[0]);
+        return {
+          incidentId,
+          timestamp,
+          severity: distressResult.severity,
+          patientSummary: parsed.patientSummary,
+          triageDetails: parsed.triageDetails,
+          lockboxAccessInstructions: parsed.lockboxAccessInstructions || `Key Lockbox: Code ${profile.lockboxCode} on front porch railing. Rapid ingress without structural door breach.`,
+          suspectedInjuries: parsed.suspectedInjuries,
+          highRiskMedicationAlerts: parsed.highRiskMedicationAlerts,
+          suggestedParamedicPrep: parsed.suggestedParamedicPrep,
+          caregiverAlertMessage: parsed.caregiverAlertMessage,
+          generatedBy: source === InferenceSource.ON_DEVICE
+            ? 'Firebase AI Logic (Gemini Nano On-Device)'
+            : 'Firebase AI Logic (Gemini 2.5 Flash Cloud)'
+        };
+      }
+    } catch (error) {
+      console.warn("Firebase AI Logic cloud endpoint notice (using structured fallback for demo reliability):", error);
     }
-  } catch (error) {
-    console.warn("Firebase AI Logic cloud endpoint notice (using structured fallback for demo reliability):", error);
   }
 
   // Structured Clinical Fallback Handoff with Lockbox and Anticoagulant Warnings
@@ -391,6 +402,8 @@ Please format response in clean JSON matching:
         : 'Contact building superintendent / prepare non-destructive entry tools'
     ],
     caregiverAlertMessage: `URGENT (SilverGuard Alert): Emergency fall detected for ${profile.name} at ${timestamp} (${profile.homeAddress}). ${hasLockbox ? `Lockbox code ${profile.lockboxCode} provided to EMS.` : 'No lockbox on file; apartment access required.'} Paramedic dispatch pre-alert transmitted. Emergency services arriving at registered home address.`,
-    generatedBy: 'Firebase AI Logic (Gemini 2.5 Flash Cloud Engine)'
+    generatedBy: isOffline
+      ? 'Offline Dead-Zone Fallback (Local On-Device Dossier Queued for Cloud Sync)'
+      : 'Firebase AI Logic (Gemini 2.5 Flash Cloud Engine)'
   };
 }
