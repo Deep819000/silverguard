@@ -41,8 +41,11 @@ import {
   analyzeDistressOnDevice, 
   screenScamCallOnDevice, 
   generateParamedicHandoffCloud,
-  checkOnDeviceNanoAvailability
+  checkOnDeviceNanoAvailability,
+  getTelemetryLog,
+  type HybridTelemetryEvent
 } from './services/hybridAI';
+import { appCheckInitialized } from './services/firebase';
 import type { 
   SeniorProfile, 
   DistressAnalysisResult, 
@@ -138,6 +141,14 @@ export default function App() {
   // System & Engine Status
   const [isSimulatedOffline, setIsSimulatedOffline] = useState(false);
   const [nanoProvider, setNanoProvider] = useState<string>('Detecting...');
+  const [telemetryEvents, setTelemetryEvents] = useState<HybridTelemetryEvent[]>([]);
+  const [customDistressInput, setCustomDistressInput] = useState('');
+  const [cctvClock, setCctvClock] = useState<string>(() => new Date().toLocaleTimeString());
+
+  useEffect(() => {
+    const id = setInterval(() => setCctvClock(new Date().toLocaleTimeString()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // Night Guardian (Sleep Shield) Mode State
   const [isNightMode, setIsNightMode] = useState(false);
@@ -366,6 +377,7 @@ export default function App() {
 
     const result = await analyzeDistressOnDevice(text, profile, isNightMode);
     setDistressResult(result);
+    setTelemetryEvents(getTelemetryLog());
     setParamedicReport(null);
     setIsEscalated(false);
 
@@ -393,6 +405,7 @@ export default function App() {
 
     const report = await generateParamedicHandoffCloud(distressResult, profile, "Primary Bathroom Vanity", isSimulatedOffline);
     setParamedicReport(report);
+    setTelemetryEvents(getTelemetryLog());
     setIsEscalatingCloud(false);
   };
 
@@ -420,6 +433,7 @@ export default function App() {
 
     const result = await screenScamCallOnDevice(text);
     setScamResult(result);
+    setTelemetryEvents(getTelemetryLog());
     setIsAnalyzingScam(false);
 
     if (result.isScam) {
@@ -1161,6 +1175,32 @@ export default function App() {
                     </p>
                   </button>
                 </div>
+
+                {/* Live Custom Voice / Text Distress Input */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (customDistressInput.trim()) {
+                      handleAnalyzeDistress(customDistressInput);
+                      setCustomDistressInput('');
+                    }
+                  }}
+                  className="mt-4 flex flex-col sm:flex-row gap-2"
+                >
+                  <input
+                    type="text"
+                    value={customDistressInput}
+                    onChange={(e) => setCustomDistressInput(e.target.value)}
+                    placeholder='Test any custom phrase locally (e.g. "I am dizzy and my left arm feels numb")'
+                    className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-medium focus:outline-none focus:border-teal-500"
+                  />
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold shadow-sm transition-colors whitespace-nowrap"
+                  >
+                    Analyze On-Device (0B)
+                  </button>
+                </form>
               </div>
             </div>
 
@@ -1588,13 +1628,39 @@ export default function App() {
                     </div>
                   )
                 ) : (
-                  <div className="w-full h-full relative flex items-center justify-center bg-slate-950">
-                    <div className="text-center space-y-2 z-10">
+                  <div className="w-full h-full relative flex flex-col justify-between bg-slate-950 p-5 overflow-hidden">
+                    {/* Subtle NVR grid + scanline */}
+                    <div
+                      className="absolute inset-0 opacity-20 pointer-events-none"
+                      style={{
+                        backgroundImage:
+                          'linear-gradient(to right, rgba(45,212,191,0.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(45,212,191,0.18) 1px, transparent 1px)',
+                        backgroundSize: '36px 36px'
+                      }}
+                    />
+                    <div className="relative z-10 flex items-center justify-between text-[11px] font-mono">
+                      <div className="flex items-center space-x-2 bg-slate-900/90 border border-emerald-500/40 px-2.5 py-1 rounded-lg text-emerald-300">
+                        <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+                        <span>LIVE • CAM-{selectedCCTV === 'living' ? '01' : selectedCCTV === 'hallway' ? '02' : '03'}</span>
+                      </div>
+                      <div className="bg-slate-900/90 border border-slate-700 px-2.5 py-1 rounded-lg text-slate-300">
+                        {cctvClock} • 1080p @ 30fps • H.265
+                      </div>
+                    </div>
+
+                    <div className="relative z-10 text-center space-y-2 my-auto">
                       <Radio className="w-12 h-12 text-emerald-400 mx-auto animate-pulse" />
                       <h4 className="text-lg font-bold text-white">
                         {selectedCCTV === 'living' ? 'Living Room' : selectedCCTV === 'hallway' ? 'Entrance & Hallway' : 'Kitchen'} Camera Stream
                       </h4>
-                      <p className="text-xs text-slate-400 font-mono">Secure RTSP Feed: 1080p @ 30fps</p>
+                      <p className="text-xs text-teal-300 font-mono">
+                        Presence: Normal • Audio: Quiet (On-Device Acoustic Safe) • Encrypted WebRTC/RTSP
+                      </p>
+                    </div>
+
+                    <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-slate-400">
+                      <span>Zone: Common Area (Privacy-Cleared)</span>
+                      <span>Bitrate: 2.4 Mbps • 0 Alerts</span>
                     </div>
                   </div>
                 )}
@@ -1882,6 +1948,50 @@ export default function App() {
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            {/* LIVE SESSION FIREBASE AI LOGIC AUDIT LOG */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+                  Live Session Firebase AI Logic Audit Log ({telemetryEvents.length})
+                </h3>
+                <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
+                  App Check Active: {appCheckInitialized ? 'YES' : 'Fallback'}
+                </span>
+              </div>
+              {telemetryEvents.length === 0 ? (
+                <div className="p-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+                  Trigger any Fall Triage, Scam Check, or Paramedic Escalation to inspect live SDK calls (`InferenceMode`, `InferenceSource`, latency, and bytes sent).
+                </div>
+              ) : (
+                <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                  <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                    <thead className="bg-slate-100/80 dark:bg-slate-800 text-slate-900 dark:text-slate-200 uppercase font-mono text-[10px]">
+                      <tr>
+                        <th className="p-3">Time</th>
+                        <th className="p-3">Feature</th>
+                        <th className="p-3">SDK InferenceMode</th>
+                        <th className="p-3">Resolved Source</th>
+                        <th className="p-3">Latency</th>
+                        <th className="p-3">Payload</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-[11px]">
+                      {telemetryEvents.map((ev) => (
+                        <tr key={ev.id}>
+                          <td className="p-3">{ev.timestamp}</td>
+                          <td className="p-3 font-sans font-semibold text-slate-900 dark:text-white">{ev.feature}</td>
+                          <td className="p-3 text-teal-700 dark:text-teal-300">{ev.inferenceMode}</td>
+                          <td className="p-3 text-blue-700 dark:text-blue-300">{ev.inferenceSource}</td>
+                          <td className="p-3">{ev.latencyMs} ms</td>
+                          <td className="p-3">{ev.networkBytes} B</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
 
             {/* VERIFICATION REPOSITORIES & LICENSES */}

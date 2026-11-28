@@ -1,0 +1,17 @@
+{
+  "name": "SilverGuard — Privacy-First Senior Crisis Guardian",
+  "short_name": "SilverGuard",
+  "description": "Ambient on-device fall detection, predatory scam defense, and Firebase AI Logic emergency dispatch.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0d9488",
+  "icons": [
+    {
+      "src": "/app-icon.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

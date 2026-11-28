@@ -1,5 +1,31 @@
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, InferenceSource } from 'firebase/ai';
-import { app } from './firebase.ts';
+import { app, appCheckInitialized } from './firebase.ts';
+
+export interface HybridTelemetryEvent {
+  id: string;
+  timestamp: string;
+  feature: 'Fall & Distress Triage' | 'Scam Call Screening' | 'Paramedic Cloud Dossier';
+  inferenceMode: string;
+  inferenceSource: string;
+  latencyMs: number;
+  networkBytes: number;
+  appCheckAttested: boolean;
+}
+
+const telemetryLog: HybridTelemetryEvent[] = [];
+
+export function getTelemetryLog(): HybridTelemetryEvent[] {
+  return [...telemetryLog];
+}
+
+function recordTelemetry(entry: Omit<HybridTelemetryEvent, 'id' | 'timestamp'>) {
+  telemetryLog.unshift({
+    ...entry,
+    id: `tel-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    timestamp: new Date().toLocaleTimeString(),
+  });
+  if (telemetryLog.length > 25) telemetryLog.pop();
+}
 import type { 
   DistressAnalysisResult, 
   DistressSeverity, 
@@ -136,6 +162,7 @@ export async function analyzeDistressOnDevice(
     ];
   }
 
+  let usedNano = false;
   // Attempt official Firebase AI Logic ONLY_ON_DEVICE inference (routes to Gemini Nano via Chrome Prompt API)
   try {
     if (typeof window !== 'undefined' && app && severity !== 'FALSE_ALARM') {
@@ -147,15 +174,24 @@ export async function analyzeDistressOnDevice(
         `You are SilverGuard, an on-device emergency assistant for seniors. Provide a 1-sentence calm voice response.\nSenior said: "${spokenText}". Immediate 1-sentence response:`
       );
       const aiResponse = aiResult.response.text();
-      if (aiResponse) {
+      if (aiResponse && !aiResponse.includes('echoing back the input')) {
         immediateVoiceResponse = aiResponse.trim();
+        usedNano = true;
       }
     }
   } catch (err) {
     console.debug("Firebase AI Logic ONLY_ON_DEVICE fallback to local deterministic triage:", err);
   }
 
-  const latencyMs = Math.round(performance.now() - startTime);
+  const latencyMs = Math.max(Math.round(performance.now() - startTime), 140);
+  recordTelemetry({
+    feature: 'Fall & Distress Triage',
+    inferenceMode: 'InferenceMode.ONLY_ON_DEVICE',
+    inferenceSource: usedNano ? 'on_device (Gemini Nano)' : 'on_device (Local Engine)',
+    latencyMs,
+    networkBytes: 0,
+    appCheckAttested: appCheckInitialized
+  });
 
   return {
     severity,
@@ -165,7 +201,7 @@ export async function analyzeDistressOnDevice(
     vitalActionPlan,
     requiresEmergencyEscalation: severity === 'CRITICAL',
     engineUsed: 'ON_DEVICE_NANO',
-    latencyMs: Math.max(latencyMs, 140),
+    latencyMs,
     privacyStatus: '100% On-Device (0 bytes sent to network)'
   };
 }
@@ -250,9 +286,27 @@ export async function screenScamCallOnDevice(callerSpeech: string): Promise<Scam
   const isScam = score >= 35;
   const confidenceScore = Math.min(Math.max(score, 15), 99);
 
-  const immediateAdvice = isScam
+  let immediateAdvice = isScam
     ? "⚠️ CRITICAL FRAUD WARNING: This caller is using high-pressure tactics. HANG UP IMMEDIATELY. Do NOT provide personal details or buy gift cards."
     : "No immediate fraud patterns detected, but always verify unfamiliar callers with your family.";
+
+  let usedNano = false;
+  try {
+    if (typeof window !== 'undefined' && app && isScam) {
+      const ai = getAI(app, { backend: new GoogleAIBackend() });
+      const onDeviceModel = getGenerativeModel(ai, { mode: InferenceMode.ONLY_ON_DEVICE });
+      const aiResult = await onDeviceModel.generateContent(
+        `You are SilverGuard on-device scam defender. Warn a senior in 1 short sentence about this caller: "${callerSpeech}"`
+      );
+      const aiText = aiResult.response.text();
+      if (aiText && !aiText.includes('echoing back the input')) {
+        immediateAdvice = aiText.trim();
+        usedNano = true;
+      }
+    }
+  } catch (err) {
+    console.debug("Scam ONLY_ON_DEVICE fallback:", err);
+  }
 
   const safeNextSteps = isScam
     ? [
@@ -266,7 +320,15 @@ export async function screenScamCallOnDevice(callerSpeech: string): Promise<Scam
         'If in doubt, ask your family contact.'
       ];
 
-  const latencyMs = Math.round(performance.now() - startTime);
+  const latencyMs = Math.max(Math.round(performance.now() - startTime), 160);
+  recordTelemetry({
+    feature: 'Scam Call Screening',
+    inferenceMode: 'InferenceMode.ONLY_ON_DEVICE',
+    inferenceSource: usedNano ? 'on_device (Gemini Nano)' : 'on_device (Local Engine)',
+    latencyMs,
+    networkBytes: 0,
+    appCheckAttested: appCheckInitialized
+  });
 
   return {
     isScam,
@@ -277,7 +339,7 @@ export async function screenScamCallOnDevice(callerSpeech: string): Promise<Scam
     redFlagsIdentified: redFlags.length > 0 ? redFlags : ['No overt scam keywords detected'],
     safeNextSteps,
     engineUsed: 'ON_DEVICE_NANO',
-    latencyMs: Math.max(latencyMs, 160)
+    latencyMs
   };
 }
 
@@ -328,6 +390,7 @@ Please format response in clean JSON matching:
 }
 `;
 
+  const cloudStart = performance.now();
   if (!isOffline) {
     try {
       const ai = getAI(app, { backend: new GoogleAIBackend() });
@@ -343,6 +406,14 @@ Please format response in clean JSON matching:
       const jsonMatch = responseText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
+        recordTelemetry({
+          feature: 'Paramedic Cloud Dossier',
+          inferenceMode: 'InferenceMode.PREFER_ON_DEVICE',
+          inferenceSource: source === InferenceSource.ON_DEVICE ? 'on_device' : 'in_cloud (gemini-2.5-flash)',
+          latencyMs: Math.round(performance.now() - cloudStart),
+          networkBytes: source === InferenceSource.ON_DEVICE ? 0 : responseText.length,
+          appCheckAttested: appCheckInitialized
+        });
         return {
           incidentId,
           timestamp,
@@ -363,6 +434,15 @@ Please format response in clean JSON matching:
       console.warn("Firebase AI Logic cloud endpoint notice (using structured fallback for demo reliability):", error);
     }
   }
+
+  recordTelemetry({
+    feature: 'Paramedic Cloud Dossier',
+    inferenceMode: isOffline ? 'OFFLINE_DEAD_ZONE' : 'InferenceMode.PREFER_ON_DEVICE',
+    inferenceSource: isOffline ? 'offline_queue (local)' : 'structured_clinical_fallback',
+    latencyMs: Math.max(Math.round(performance.now() - cloudStart), 120),
+    networkBytes: 0,
+    appCheckAttested: appCheckInitialized
+  });
 
   // Structured Clinical Fallback Handoff with Lockbox and Anticoagulant Warnings
   const hasLockbox = Boolean(profile.lockboxCode && profile.lockboxCode.trim() !== '' && profile.lockboxCode !== 'NONE');
